@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 class BarreRecherche extends StatefulWidget {
   final Function(String) onSearch;
@@ -31,14 +31,18 @@ class _BarreRechercheState extends State<BarreRecherche> {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: textController,
-      onSubmitted: (_) => submitSearch(),
-      decoration: InputDecoration(
-        hintText: "Entrez une ville/région/pays",
-        suffixIcon: IconButton(
-          icon: const Icon(Icons.search),
-          onPressed: submitSearch,
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: TextField(
+        controller: textController,
+        onSubmitted: (_) => submitSearch(),
+        decoration: InputDecoration(
+          hintText: "Entrez une ville/région/pays",
+          suffixIcon: IconButton(
+            icon: const Icon(Icons.search),
+            onPressed: submitSearch,
+          ),
+          border: const OutlineInputBorder(),
         ),
       ),
     );
