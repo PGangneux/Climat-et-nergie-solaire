@@ -3,6 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:climat_et_energie_solaire/barre_recherche.dart';
 import 'package:climat_et_energie_solaire/climat.dart';
+import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
 import 'package:climat_et_energie_solaire/temperatures_ville.dart';
 
 Future<void> main() async {
@@ -43,38 +44,69 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  String? localisationRecherchee;
+  final NominatumProvider _nominatum = NominatumProvider();
 
-  void rechercher(String localisation) {
+  // Source de vérité unique : on géocode UNE fois par recherche,
+  // puis on partage les coordonnées avec la carte et les températures.
+  List<double>? coordonnees;
+  String? ville;
+  bool chargement = false;
+  String? erreur;
+
+  Future<void> rechercher(String localisation) async {
+    final query = localisation.trim();
+    if (query.isEmpty) return;
+
     setState(() {
-      localisationRecherchee = localisation;
+      chargement = true;
+      erreur = null;
     });
+
+    try {
+      final coords = await _nominatum.getCoordonnees(query);
+      if (!mounted) return;
+      setState(() {
+        coordonnees = coords;
+        ville = query;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => erreur = e.toString());
+    } finally {
+      if (mounted) setState(() => chargement = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final coords = coordonnees;
+    final nomVille = ville;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Climat et énergie solaire')),
       body: Column(
         children: [
-          ElevatedButton(
-            onPressed: () {
-              rechercher("");
-            },
-            child: const Text("Ma position"),
-          ),
           BarreRecherche(onSearch: rechercher),
+          if (chargement) const LinearProgressIndicator(),
+          if (erreur != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Erreur : $erreur',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           Expanded(
-            child:
-                localisationRecherchee == null ||
-                    localisationRecherchee!.isEmpty
-                ? const Center(
-                    child: Text(
-                      "Recherchez une ville pour voir sa température",
-                    ),
-                  )
-                : TemperaturesVille(ville: localisationRecherchee!),
+            child: Climat(coordonnees: coords),
           ),
+          if (coords != null && nomVille != null)
+            SizedBox(
+              height: 200,
+              child: TemperaturesVille(
+                coordonnees: coords,
+                ville: nomVille,
+              ),
+            ),
         ],
       ),
     );

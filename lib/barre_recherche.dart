@@ -31,6 +31,7 @@ class _BarreRechercheState extends State<BarreRecherche> {
   }
 
   Future<void> _utiliserMaPosition() async {
+    if (localisationEnCours) return;
     setState(() => localisationEnCours = true);
 
     try {
@@ -56,7 +57,13 @@ class _BarreRechercheState extends State<BarreRecherche> {
         return;
       }
 
-      final position = await Geolocator.getCurrentPosition();
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 30),
+        ),
+      );
+
       if (!mounted) return;
 
       textController.text =
@@ -65,7 +72,8 @@ class _BarreRechercheState extends State<BarreRecherche> {
       submitSearch();
     } catch (e) {
       if (mounted) {
-        _afficherMessage("Erreur lors de l'obtention de la localisation");
+        _afficherMessage("Erreur lors de l'obtention de la localisation: $e");
+        debugPrint("Erreur localisation: $e");
       }
     } finally {
       if (mounted) {
@@ -75,9 +83,8 @@ class _BarreRechercheState extends State<BarreRecherche> {
   }
 
   Future<void> _chargerFavoris() async {
-    // Charger et obtenir les préférences partagées pour cette application.
     final prefs = await SharedPreferences.getInstance();
-    final liste = prefs.getStringList("favoris"); // pas de await ici
+    final liste = prefs.getStringList("favoris");
 
     // Le widget a pu être détruit pendant le chargement
     if (!mounted) return;
@@ -147,23 +154,44 @@ class _BarreRechercheState extends State<BarreRecherche> {
 
           const SizedBox(height: 10),
 
-          // Bouton pour ajouter ou retirer un favori
-          ValueListenableBuilder<TextEditingValue>(
-            valueListenable: textController,
-            builder: (context, value, _) {
-              final texte = value.text.trim();
-              final estFavori = favoris.contains(texte);
+          Row(
+            children: [
+              // Bouton "Ma position"
+              ElevatedButton.icon(
+                onPressed: localisationEnCours ? null : _utiliserMaPosition,
+                icon: localisationEnCours
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.my_location),
+                label: const Text("Ma position"),
+              ),
+              const SizedBox(width: 8),
 
-              return ElevatedButton.icon(
-                onPressed: chargement || texte.isEmpty
-                    ? null
-                    : () => _basculerFavori(texte),
-                icon: Icon(estFavori ? Icons.star : Icons.star_border),
-                label: Text(
-                  estFavori ? "Retirer des favoris" : "Ajouter aux favoris",
+              // Bouton pour ajouter ou retirer un favori
+              Expanded(
+                child: ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: textController,
+                  builder: (context, value, _) {
+                    final texte = value.text.trim();
+                    final estFavori = favoris.contains(texte);
+
+                    return ElevatedButton.icon(
+                      onPressed: chargement || texte.isEmpty
+                          ? null
+                          : () => _basculerFavori(texte),
+                      icon: Icon(estFavori ? Icons.star : Icons.star_border),
+                      label: Text(
+                        estFavori ? "Retirer" : "Favori",
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
+              ),
+            ],
           ),
 
           const SizedBox(height: 10),
