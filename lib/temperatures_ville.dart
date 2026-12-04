@@ -1,5 +1,7 @@
 import 'package:climat_et_energie_solaire/carte_temperature.dart';
 import 'package:climat_et_energie_solaire/provider/nasa_power_provider.dart';
+import 'package:climat_et_energie_solaire/graphe_temperature.dart';
+
 import 'package:flutter/material.dart';
 
 /// Affiche la température moyenne par année (1981 -> année courante)
@@ -28,7 +30,7 @@ class _TemperaturesVilleState extends State<TemperaturesVille> {
       latitude: widget.coordonnees[0],
       longitude: widget.coordonnees[1],
       anneeDebut: _premiereAnnee,
-      anneeFin: DateTime.now().year-1,
+      anneeFin: DateTime.now().year - 1,
     );
   }
 
@@ -70,24 +72,39 @@ class _TemperaturesVilleState extends State<TemperaturesVille> {
 
         final annees = temperatures.keys.toList()..sort();
 
-        return GridView.builder(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.all(8),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 0.45, // hauteur de tuile ≈ 2,2 × largeur
-          ),
-          itemCount: annees.length,
-          itemBuilder: (context, index) {
-            final annee = annees[index];
-            return CarteTemperature(
-              ville: widget.ville,
-              annee: annee,
-              temperature: temperatures[annee]!,
-            );
-          },
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Graphique général
+            SizedBox(height: 250, child: GrapheTemperature(temperatures: temperatures, annees: annees)),
+
+            const SizedBox(height: 20),
+
+            // Grille de cartes : 2 lignes, défilement horizontal
+            SizedBox(
+              height: 320,
+              child: GridView.builder(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.all(8),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 0.65,
+                ),
+                itemCount: annees.length,
+                itemBuilder: (context, index) {
+                  final annee = annees[index];
+
+                  return CarteTemperature(
+                    ville: widget.ville,
+                    annee: annee,
+                    temperature: temperatures[annee]!,
+                  );
+                },
+              ),
+            ),
+          ],
         );
       },
     );

@@ -86,27 +86,32 @@ class _AppShellState extends State<AppShell> {
       appBar: AppBar(title: const Text('Climat et énergie solaire')),
       body: Column(
         children: [
+          // Barre de recherche fixe en haut
           BarreRecherche(onSearch: rechercher),
+
           if (chargement) const LinearProgressIndicator(),
-          if (erreur != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'Erreur : $erreur',
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
+
+          // Zone de résultats défilante
           Expanded(
-            child: Climat(coordonnees: coords),
-          ),
-          if (coords != null && nomVille != null)
-            SizedBox(
-              height: 200,
-              child: TemperaturesVille(
-                coordonnees: coords,
-                ville: nomVille,
-              ),
+            child: ListView(
+              padding: const EdgeInsets.all(8),
+              children: [
+                if (erreur != null)
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Text(
+                      'Erreur : $erreur',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+
+                if (coords != null && nomVille != null)
+                  TemperaturesVille(coordonnees: coords, ville: nomVille),
+              ],
             ),
+          ),
         ],
       ),
     );
