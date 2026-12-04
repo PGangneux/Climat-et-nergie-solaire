@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
+import 'package:climat_et_energie_solaire/barre_navigation.dart';
 import 'package:climat_et_energie_solaire/barre_recherche.dart';
 import 'package:climat_et_energie_solaire/climat.dart';
 import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
@@ -46,8 +47,10 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   final NominatumProvider _nominatum = NominatumProvider();
 
-  // Source de vérité unique : on géocode UNE fois par recherche,
-  // puis on partage les coordonnées avec la carte et les températures.
+  Section sectionActive = Section.climat;
+
+  // Source de vérité unique, partagée par TOUTES les pages :
+  // on géocode une fois par recherche.
   List<double>? coordonnees;
   String? ville;
   bool chargement = false;
@@ -77,42 +80,56 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _pageClimat() {
     final coords = coordonnees;
     final nomVille = ville;
 
+    // ListView : la page défile verticalement (carte, graphique, cartes).
+    return ListView(
+      children: [
+        if (coords != null && nomVille != null)
+          TemperaturesVille(coordonnees: coords, ville: nomVille),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Climat et énergie solaire')),
+      appBar: AppBar(title: Text(sectionActive.libelle)),
       body: Column(
         children: [
-          // Barre de recherche fixe en haut
+          // Barre de recherche commune à toutes les pages.
+          // Elle est hors de l'IndexedStack : elle ne change jamais
+          // quand on navigue, et son texte / ses favoris sont conservés.
           BarreRecherche(onSearch: rechercher),
-
           if (chargement) const LinearProgressIndicator(),
-
-          // Zone de résultats défilante
+          if (erreur != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(
+                'Erreur : $erreur',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(8),
+            child: IndexedStack(
+              index: sectionActive.index,
               children: [
-                if (erreur != null)
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                      'Erreur : $erreur',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                  ),
-
-                if (coords != null && nomVille != null)
-                  TemperaturesVille(coordonnees: coords, ville: nomVille),
+                _pageClimat(), // Section.climat
+                // Ces pages pourront lire `coordonnees` et `ville` d'ici.
+                const PageEnConstruction(section: Section.panneauSolaire),
+                const PageEnConstruction(section: Section.rendement),
+                const PageEnConstruction(section: Section.feuxForets),
               ],
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: BarreNavigation(
+        sectionActive: sectionActive,
+        onSectionChoisie: (s) => setState(() => sectionActive = s),
       ),
     );
   }
