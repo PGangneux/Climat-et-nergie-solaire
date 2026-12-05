@@ -1,4 +1,4 @@
-import 'package:climat_et_energie_solaire/inutile/map_search.dart';
+import 'package:climat_et_energie_solaire/map_search_screen.dart';
 import 'package:flutter/material.dart';
 
 class MapCarte extends StatelessWidget {
