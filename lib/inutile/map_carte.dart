@@ -1,10 +1,10 @@
-import 'package:climat_et_energie_solaire/map_search.dart';
+import 'package:climat_et_energie_solaire/inutile/map_search.dart';
 import 'package:flutter/material.dart';
 
-class Climat extends StatelessWidget {
+class MapCarte extends StatelessWidget {
   final List<double>? coordonnees;
 
-  const Climat({
+  const MapCarte({
     super.key,
     required this.coordonnees,
   });

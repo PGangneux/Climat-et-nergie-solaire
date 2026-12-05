@@ -3,9 +3,9 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:climat_et_energie_solaire/barre_navigation.dart';
 import 'package:climat_et_energie_solaire/barre_recherche.dart';
-import 'package:climat_et_energie_solaire/climat.dart';
+import 'package:climat_et_energie_solaire/inutile/map_carte.dart';
 import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
-import 'package:climat_et_energie_solaire/temperatures_ville.dart';
+import 'package:climat_et_energie_solaire/climat/Climat.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -88,7 +88,7 @@ class _AppShellState extends State<AppShell> {
     return ListView(
       children: [
         if (coords != null && nomVille != null)
-          TemperaturesVille(coordonnees: coords, ville: nomVille),
+          Climat(coordonnees: coords, ville: nomVille),
         const SizedBox(height: 16),
       ],
     );

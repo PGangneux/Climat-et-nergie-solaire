@@ -1,26 +1,26 @@
-import 'package:climat_et_energie_solaire/carte_temperature.dart';
+import 'package:climat_et_energie_solaire/climat/carte_temperature.dart';
 import 'package:climat_et_energie_solaire/provider/nasa_power_provider.dart';
-import 'package:climat_et_energie_solaire/graphe_temperature.dart';
+import 'package:climat_et_energie_solaire/climat/graphe_temperature.dart';
 
 import 'package:flutter/material.dart';
 
 /// Affiche la température moyenne par année (1981 -> année courante)
 /// avec UN SEUL appel NASA, mémorisé dans le state.
-class TemperaturesVille extends StatefulWidget {
+class Climat extends StatefulWidget {
   final List<double> coordonnees; // [latitude, longitude]
   final String ville;
 
-  const TemperaturesVille({
+  const Climat({
     super.key,
     required this.coordonnees,
     required this.ville,
   });
 
   @override
-  State<TemperaturesVille> createState() => _TemperaturesVilleState();
+  State<Climat> createState() => _ClimatState();
 }
 
-class _TemperaturesVilleState extends State<TemperaturesVille> {
+class _ClimatState extends State<Climat> {
   static const int _premiereAnnee = 1981;
 
   late Future<Map<int, double>> _futureTemperatures;
@@ -41,7 +41,7 @@ class _TemperaturesVilleState extends State<TemperaturesVille> {
   }
 
   @override
-  void didUpdateWidget(covariant TemperaturesVille oldWidget) {
+  void didUpdateWidget(covariant Climat oldWidget) {
     super.didUpdateWidget(oldWidget);
     final a = oldWidget.coordonnees;
     final b = widget.coordonnees;
