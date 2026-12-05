@@ -6,6 +6,10 @@ class NasaPowerProvider {
   static const String baseUrl =
       'https://power.larc.nasa.gov/api/temporal/monthly/point';
 
+  // Moyennes sur le long terme (une valeur par mois, JAN..DEC) (JANV 2001 - DEC 2020).
+  static const String climatologieUrl =
+      'https://power.larc.nasa.gov/api/temporal/climatology/point';
+
   // Valeur NASA pour "donnée manquante"
   static const double _valeurManquante = -999;
 
@@ -35,6 +39,75 @@ class NasaPowerProvider {
     });
 
     return futur;
+  }
+
+  static const List<String> _mois = [
+    'JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN',
+    'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
+  ];
+
+  static final Map<String, Future<Map<int, double>>> _cacheEnsoleillement = {};
+
+  /// Ensoleillement moyen sur une surface HORIZONTALE, en kWh/m²/jour,
+  /// pour chaque mois (clé 1 = janvier ... 12 = décembre).
+  /// Paramètre NASA : ALLSKY effet nuage SFC a la surface de la terre 
+  /// SW lumière du soleil (rayonnement a courte longeur d'onde) DWN qui arrive vers le bas, sur le sol
+  /// communauté RE: énergies renouvelables (solaire, éolien).
+  Future<Map<int, double>> getEnsoleillementMensuel({
+    required double latitude,
+    required double longitude,
+  }) {
+    final cle =
+        '${latitude.toStringAsFixed(2)}|${longitude.toStringAsFixed(2)}';
+
+    final futur = _cacheEnsoleillement.putIfAbsent(
+      cle,
+      () => _telechargerEnsoleillement(latitude, longitude),
+    );
+
+    // En cas d'échec, on ne garde pas l'erreur en cache.
+    futur.catchError((_) {
+      _cacheEnsoleillement.remove(cle);
+      return <int, double>{};
+    });
+
+    return futur;
+  }
+
+  Future<Map<int, double>> _telechargerEnsoleillement(
+    double latitude,
+    double longitude,
+  ) async {
+    final url = Uri.parse(climatologieUrl).replace(
+      queryParameters: {
+        'parameters': 'ALLSKY_SFC_SW_DWN',
+        'community': 'RE', // RE : valeurs en kWh/m²/jour
+        'longitude': longitude.toString(),
+        'latitude': latitude.toString(),
+        'format': 'JSON',
+      },
+    );
+
+    final response = await http.get(url);
+
+    if (response.statusCode != 200) {
+      throw Exception('Erreur NASA POWER : ${response.statusCode}');
+    }
+
+    final data = jsonDecode(response.body);
+    final Map<String, dynamic> valeurs =
+        data['properties']['parameter']['ALLSKY_SFC_SW_DWN'];
+
+    final resultat = <int, double>{};
+    for (var i = 0; i < _mois.length; i++) {
+      final v = (valeurs[_mois[i]] as num?)?.toDouble();
+      if (v == null || v == _valeurManquante) {
+        throw Exception('Ensoleillement NASA POWER incomplet pour ce lieu');
+      }
+      resultat[i + 1] = v;
+    }
+
+    return resultat;
   }
 
   Future<Map<int, double>> _telecharger(

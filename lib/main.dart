@@ -1,3 +1,4 @@
+import 'package:climat_et_energie_solaire/solaire/solaire.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -5,7 +6,7 @@ import 'package:climat_et_energie_solaire/barre_navigation.dart';
 import 'package:climat_et_energie_solaire/barre_recherche.dart';
 import 'package:climat_et_energie_solaire/inutile/map_carte.dart';
 import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
-import 'package:climat_et_energie_solaire/climat/Climat.dart';
+import 'package:climat_et_energie_solaire/climat/climat.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -94,6 +95,20 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  Widget _pageSolaire() {
+    final coords = coordonnees;
+    final nomVille = ville;
+
+    // ListView : la page défile verticalement (carte, graphique, cartes).
+    return ListView(
+      children: [
+        if (coords != null && nomVille != null)
+          Solaire(coordonnees: coords, ville: nomVille),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -118,8 +133,8 @@ class _AppShellState extends State<AppShell> {
               index: sectionActive.index,
               children: [
                 _pageClimat(), // Section.climat
+                _pageSolaire(),
                 // Ces pages pourront lire `coordonnees` et `ville` d'ici.
-                const PageEnConstruction(section: Section.panneauSolaire),
                 const PageEnConstruction(section: Section.rendement),
                 const PageEnConstruction(section: Section.feuxForets),
               ],
