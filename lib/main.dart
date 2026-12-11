@@ -7,6 +7,7 @@ import 'package:climat_et_energie_solaire/inutile/map_carte.dart';
 import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
 import 'package:climat_et_energie_solaire/climat/climat.dart';
 import 'package:climat_et_energie_solaire/feux/feux.dart';
+import 'package:climat_et_energie_solaire/rendement/rendement.dart';
 import 'package:climat_et_energie_solaire/solaire/solaire.dart';
 
 Future<void> main() async {
@@ -58,6 +59,10 @@ class _AppShellState extends State<AppShell> {
   bool chargement = false;
   String? erreur;
 
+  // Résultat de la page Solaire, réutilisé par la page Rendement.
+  double? productionAnnuelle;
+  double? puissanceCrete;
+
   Future<void> rechercher(String localisation) async {
     final query = localisation.trim();
     if (query.isEmpty) return;
@@ -104,8 +109,31 @@ class _AppShellState extends State<AppShell> {
     return ListView(
       children: [
         if (coords != null && nomVille != null)
-          Solaire(coordonnees: coords, ville: nomVille),
+          Solaire(
+            coordonnees: coords,
+            ville: nomVille,
+            // Après le build en cours : on ne modifie pas l'état pendant un build.
+            onResultat: (prod, pc) => WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              setState(() {
+                productionAnnuelle = prod;
+                puissanceCrete = pc;
+              });
+            }),
+          ),
         const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  Widget _pageRendement() {
+    return ListView(
+      children: [
+        Rendement(
+          productionAnnuelle: productionAnnuelle,
+          puissanceCrete: puissanceCrete,
+          ville: ville ?? '',
+        ),
       ],
     );
   }
@@ -150,7 +178,7 @@ class _AppShellState extends State<AppShell> {
                 _pageClimat(), // Section.climat
                 _pageSolaire(),
                 // Ces pages pourront lire `coordonnees` et `ville` d'ici.
-                const PageEnConstruction(section: Section.rendement),
+                _pageRendement(),
                 _pageFeux(),
               ],
             ),

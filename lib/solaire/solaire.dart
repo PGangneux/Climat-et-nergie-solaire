@@ -10,10 +10,15 @@ class Solaire extends StatefulWidget {
   final List<double> coordonnees; // [latitude, longitude]
   final String ville;
 
+  /// Appelé avec (production annuelle en kWh, puissance crête en kWc),
+  /// ou (null, null) quand le résultat n'est plus valable.
+  final void Function(double? production, double? puissanceCrete)? onResultat;
+
   const Solaire({
     super.key,
     required this.coordonnees,
     required this.ville,
+    this.onResultat,
   });
 
   @override
@@ -51,6 +56,7 @@ class _SolaireState extends State<Solaire> {
   Future<void> _calculer(double? surface, double? puissance) async {
     final requete = ++_requete;
     final taille = dimensionner(surface: surface, puissanceCrete: puissance);
+    widget.onResultat?.call(null, null);
 
     setState(() {
       _surface = surface;
@@ -73,6 +79,10 @@ class _SolaireState extends State<Solaire> {
         );
         _chargement = false;
       });
+      widget.onResultat?.call(
+        _production.values.fold(0.0, (a, b) => a! + b),
+        taille.puissanceCrete,
+      );
     } catch (e) {
       if (!mounted || requete != _requete) return;
       setState(() {
