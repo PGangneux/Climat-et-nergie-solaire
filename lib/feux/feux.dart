@@ -87,72 +87,80 @@ class _FeuxState extends State<Feux> {
     }
   }
 
-  static String _date(DateTime d) => '${d.day.toString().padLeft(2, '0')}/'
-      '${d.month.toString().padLeft(2, '0')}/${d.year}';
-
-  Widget _resultats(BilanFeux bilan) {
-    final jour = bilan.jourLePlusActif;
-    final fort = bilan.plusIntense;
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          '${bilan.nombre} détections autour de ${widget.ville}',
-          style: Theme.of(context).textTheme.titleMedium,
-          textAlign: TextAlign.center,
-        ),
-        if (jour != null)
-          Text('Jour le plus actif : ${_date(jour.key)} (${jour.value})'),
-        if (fort != null)
-          Text(
-            'Détection la plus intense : ${fort.frp.toStringAsFixed(1)} MW '
-            'le ${_date(fort.dateUtc)}',
-            textAlign: TextAlign.center,
-          ),
-        if (bilan.joursNonCouverts.isNotEmpty)
-          Text(
-            'Total partiel : ${bilan.joursNonCouverts.length} jour(s) '
-            'sans données.',
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        const SizedBox(height: 8),
-        Text(
-          'Une détection est un pixel chaud, pas un incendie : un même feu '
-          'peut en produire des dizaines. Dates en UTC.',
-          style: Theme.of(context).textTheme.bodySmall,
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final bilan = _bilan;
 
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // En-tête : nom de la ville et badge du nombre de détections.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  widget.ville,
+                  style: theme.textTheme.headlineMedium,
+                ),
+              ),
+              if (bilan != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: ShapeDecoration(
+                    color: scheme.tertiaryContainer,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    '${bilan.nombre} détections',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Détections satellitaires dans un rayon de '
+            '${_rayonKm.toStringAsFixed(0)} km sur la période choisie.',
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 16),
+
+          // Carte de saisie de la période et du rayon.
           FormulaireFeux(
             onRechercher: _rechercher,
             demanderCle: _demanderCle,
             chargement: _chargement,
           ),
           const SizedBox(height: 16),
-          if (_chargement) LinearProgressIndicator(value: _avancement),
-          if (_erreur != null)
+
+          if (_chargement) ...[
+            LinearProgressIndicator(value: _avancement),
+            const SizedBox(height: 12),
+          ],
+          if (_erreur != null) ...[
             Text(
               'Erreur : $_erreur',
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: TextStyle(color: scheme.error),
             ),
-          if (bilan != null) _resultats(bilan),
-          const SizedBox(height: 16),
+            const SizedBox(height: 12),
+          ],
+
+          // Carte des foyers FIRMS (inclut légende, synthèse et note permanente).
           CarteFeux(
             coordonnees: widget.coordonnees,
-            detections: bilan?.detections ?? const [],
+            bilan: bilan,
             rayonKm: _rayonKm,
           ),
         ],
