@@ -3,12 +3,12 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:climat_et_energie_solaire/barre_navigation.dart';
 import 'package:climat_et_energie_solaire/barre_recherche.dart';
-import 'package:climat_et_energie_solaire/inutile/map_carte.dart';
 import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
 import 'package:climat_et_energie_solaire/climat/climat.dart';
 import 'package:climat_et_energie_solaire/feux/feux.dart';
 import 'package:climat_et_energie_solaire/rendement/rendement.dart';
 import 'package:climat_et_energie_solaire/solaire/solaire.dart';
+import 'package:climat_et_energie_solaire/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,10 +31,7 @@ class ClimatApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Climat et énergie solaire',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
-        useMaterial3: true,
-      ),
+      theme: EcoClimatTheme.themeData,
       home: const AppShell(),
     );
   }

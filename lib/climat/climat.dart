@@ -24,6 +24,7 @@ class _ClimatState extends State<Climat> {
   static const int _premiereAnnee = 1981;
 
   late Future<Map<int, double>> _futureTemperatures;
+  bool _afficherGraphique = false;
 
   Future<Map<int, double>> _charger() {
     return NasaPowerProvider().getTemperaturesAnnuelles(
@@ -52,6 +53,52 @@ class _ClimatState extends State<Climat> {
     }
   }
 
+  Widget _texteDeCombien(Map<int, double> temperatures, List<int> annees) {
+    final taille = annees.length >= 20 ? 10 : (annees.length ~/ 2).clamp(1, 10);
+    final debut = annees.take(taille).toList();
+    final fin = annees.skip(annees.length - taille).toList();
+
+    final moyDebut =
+        debut.map((a) => temperatures[a]!).reduce((a, b) => a + b) /
+            debut.length;
+    final moyFin =
+        fin.map((a) => temperatures[a]!).reduce((a, b) => a + b) / fin.length;
+    final ecart = moyFin - moyDebut;
+    final signe = ecart >= 0 ? '+' : '';
+    final verbe = ecart >= 0 ? 'augmenté' : 'diminué';
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'De combien ? ($signe${ecart.toStringAsFixed(1)} °C)',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'À ${widget.ville}, la température moyenne a $verbe de '
+              '${ecart >= 0 ? '+${ecart.toStringAsFixed(1)}' : ecart.abs().toStringAsFixed(1)} °C '
+              'entre ${debut.first}–${debut.last} '
+              '(${moyDebut.toStringAsFixed(1)} °C) et ${fin.first}–${fin.last} '
+              '(${moyFin.toStringAsFixed(1)} °C).',
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Mesure retenue : l\'écart entre la moyenne des $taille premières '
+              'années et celle des $taille dernières années complètes, qui '
+              'neutralise les variations d\'une année isolée.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<Map<int, double>>(
@@ -75,35 +122,67 @@ class _ClimatState extends State<Climat> {
         return Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Graphique général
-            SizedBox(height: 250, child: GrapheTemperature(temperatures: temperatures, annees: annees)),
-
-            const SizedBox(height: 20),
-
-            // Grille de cartes : 2 lignes, défilement horizontal
-            SizedBox(
-              height: 320,
-              child: GridView.builder(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.all(8),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  childAspectRatio: 0.65,
-                ),
-                itemCount: annees.length,
-                itemBuilder: (context, index) {
-                  final annee = annees[index];
-
-                  return CarteTemperature(
-                    ville: widget.ville,
-                    annee: annee,
-                    temperature: temperatures[annee]!,
-                  );
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(
+                    value: false,
+                    label: Text('Cartes'),
+                    icon: Icon(Icons.grid_view),
+                  ),
+                  ButtonSegment(
+                    value: true,
+                    label: Text('Graphique'),
+                    icon: Icon(Icons.show_chart),
+                  ),
+                ],
+                selected: {_afficherGraphique},
+                onSelectionChanged: (selection) {
+                  setState(() => _afficherGraphique = selection.first);
                 },
               ),
             ),
+
+            const SizedBox(height: 16),
+
+            if (_afficherGraphique)
+              SizedBox(
+                height: 250,
+                child: GrapheTemperature(
+                  temperatures: temperatures,
+                  annees: annees,
+                ),
+              )
+            else
+              // Grille de cartes : 2 lignes, défilement horizontal
+              SizedBox(
+                height: 320,
+                child: GridView.builder(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.all(8),
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 0.65,
+                  ),
+                  itemCount: annees.length,
+                  itemBuilder: (context, index) {
+                    final annee = annees[index];
+
+                    return CarteTemperature(
+                      ville: widget.ville,
+                      annee: annee,
+                      temperature: temperatures[annee]!,
+                    );
+                  },
+                ),
+              ),
+
+            const SizedBox(height: 16),
+
+            _texteDeCombien(temperatures, annees),
           ],
         );
       },

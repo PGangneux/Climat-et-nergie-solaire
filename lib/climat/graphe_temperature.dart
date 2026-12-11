@@ -64,6 +64,8 @@ class GrapheTemperature extends StatelessWidget {
     }
 
 
+    final scheme = Theme.of(context).colorScheme;
+
     final spots = annees.map((annee) {
       return FlSpot(
         annee.toDouble(),
@@ -129,20 +131,29 @@ class GrapheTemperature extends StatelessWidget {
                 spots: spots,
                 isCurved: true,
                 barWidth: 3,
-                color: Colors.orange,
-                dotData: FlDotData(show: true),
+                color: scheme.primary,
+                dotData: FlDotData(
+                  show: true,
+                  getDotPainter: (spot, percent, barData, index) =>
+                      FlDotCirclePainter(
+                    radius: 3,
+                    color: scheme.primary,
+                    strokeWidth: 1.5,
+                    strokeColor: scheme.surface,
+                  ),
+                ),
 
                 // Pas de remplissage sous la courbe
                 belowBarData: BarAreaData(show: false),
               ),
 
-              // Droite noire de tendance
+              // Droite de tendance
               if (tendance.isNotEmpty)
                 LineChartBarData(
                   spots: tendance,
                   isCurved: false,
                   barWidth: 2,
-                  color: Colors.black,
+                  color: scheme.tertiaryContainer,
                   dotData: FlDotData(show: false),
                   belowBarData: BarAreaData(show: false),
                 ),
