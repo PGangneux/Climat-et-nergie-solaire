@@ -63,24 +63,16 @@ class _RendementState extends State<Rendement> {
 
   @override
   void dispose() {
-    for (final c in [
-      _cout,
-      _prix,
-      _rachat,
-      _autoconso,
-    ]) {
+    for (final c in [_cout, _prix, _rachat, _autoconso]) {
       c.dispose();
     }
-
     super.dispose();
   }
 
   /// Met à jour le coût estimé selon la puissance crête.
   void _majCout() {
     final pc = widget.puissanceCrete;
-
     if (_coutSaisi || pc == null) return;
-
     _cout.text = coutInstallation(pc).toStringAsFixed(0);
   }
 
@@ -88,7 +80,6 @@ class _RendementState extends State<Rendement> {
   Future<void> _chargerTarifs() async {
     try {
       final tarifs = await _cre.getPrixKwhBase();
-
       if (!mounted) return;
 
       setState(() {
@@ -97,27 +88,20 @@ class _RendementState extends State<Rendement> {
 
         if (tarifs.isNotEmpty) {
           final cles = tarifs.keys.toList()..sort();
-
           _kva = tarifs.containsKey(6) ? 6 : cles.first;
-
           _appliquerPrixCre();
         }
       });
     } catch (e) {
       if (!mounted) return;
-
-      setState(() {
-        _erreurCre = e.toString();
-      });
+      setState(() => _erreurCre = e.toString());
     }
   }
 
   /// Applique automatiquement le prix CRE correspondant à la puissance kVA.
   void _appliquerPrixCre() {
     if (_prixSaisi) return;
-
     final p = _tarifs[_kva];
-
     if (p != null) {
       _prix.text = p.toStringAsFixed(4);
     }
@@ -125,33 +109,41 @@ class _RendementState extends State<Rendement> {
 
   /// Convertit une saisie en nombre décimal.
   double? _lire(TextEditingController c) {
-    return double.tryParse(
-      c.text.trim().replaceAll(',', '.'),
-    );
+    return double.tryParse(c.text.trim().replaceAll(',', '.'));
   }
 
-  /// Champ de saisie réutilisable.
+  /// Champ de saisie compact aux couleurs du thème global.
   Widget _champ(
     String libelle,
-    TextEditingController c, {
+    TextEditingController c,
+    ColorScheme scheme, {
     String? suffixe,
     VoidCallback? onEdit,
   }) {
     return TextField(
       controller: c,
-      keyboardType: const TextInputType.numberWithOptions(
-        decimal: true,
-      ),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [
-        FilteringTextInputFormatter.allow(
-          RegExp(r'[0-9.,]'),
-        ),
+        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
       ],
       decoration: InputDecoration(
         labelText: libelle,
         suffixText: suffixe,
-        border: const OutlineInputBorder(),
         isDense: true,
+        filled: true,
+        fillColor: scheme.surface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 12,
+        ),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(10),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
       ),
       onChanged: (_) {
         setState(() {
@@ -163,16 +155,24 @@ class _RendementState extends State<Rendement> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final prod = widget.productionAnnuelle;
     final pc = widget.puissanceCrete;
 
     if (prod == null || pc == null) {
-      return const Padding(
-        padding: EdgeInsets.all(24),
-        child: Text(
-          "Calculez d'abord la production dans l'onglet Solaire "
-          "(surface et/ou puissance crête).",
-          textAlign: TextAlign.center,
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(
+              "Calculez d'abord la production dans l'onglet Solaire "
+              "(surface et/ou puissance crête).",
+              style: theme.textTheme.bodyMedium,
+              textAlign: TextAlign.center,
+            ),
+          ),
         ),
       );
     }
@@ -184,8 +184,7 @@ class _RendementState extends State<Rendement> {
     final taux = _lire(_autoconso);
 
     // Vérification des valeurs saisies.
-    final valide =
-        prod > 0 &&
+    final valide = prod > 0 &&
         pc > 0 &&
         cout != null &&
         cout > 0 &&
@@ -214,118 +213,186 @@ class _RendementState extends State<Rendement> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Informations sur l'installation.
+          // En-tête : lieu et résumé de l'installation issue de Solaire.
+          if (widget.ville.isNotEmpty) ...[
+            Text(widget.ville, style: theme.textTheme.headlineMedium),
+            const SizedBox(height: 4),
+          ],
           Text(
-            '${widget.ville} : ${pc.toStringAsFixed(2)} kWc, '
-            '${prod.toStringAsFixed(0)} kWh/an',
-            textAlign: TextAlign.center,
+            '${pc.toStringAsFixed(2)} kWc · ${prod.toStringAsFixed(0)} kWh/an',
+            style: theme.textTheme.bodySmall,
           ),
+          const SizedBox(height: 16),
 
-          const SizedBox(height: 12),
+          // Carte des paramètres financiers.
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Paramètres financiers',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 14),
 
-          // Coût de l'installation.
-          _champ(
-            'Coût du devis (TTC)',
-            _cout,
-            suffixe: '€',
-            onEdit: () => _coutSaisi = true,
-          ),
+                  _champ(
+                    'Coût du devis (TTC)',
+                    _cout,
+                    scheme,
+                    suffixe: '€',
+                    onEdit: () => _coutSaisi = true,
+                  ),
+                  const SizedBox(height: 10),
 
-          const SizedBox(height: 8),
-
-          // Puissance souscrite et prix du kWh.
-          Row(
-            children: [
-              if (_tarifs.isNotEmpty)
-                DropdownButton<int>(
-                  value: _kva,
-                  items: [
-                    for (final k in (_tarifs.keys.toList()..sort()))
-                      DropdownMenuItem(
-                        value: k,
-                        child: Text('$k kVA'),
+                  // Puissance souscrite (CRE) et prix du kWh.
+                  Row(
+                    children: [
+                      if (_tarifs.isNotEmpty) ...[
+                        DropdownButton<int>(
+                          value: _kva,
+                          items: [
+                            for (final k in (_tarifs.keys.toList()..sort()))
+                              DropdownMenuItem(
+                                value: k,
+                                child: Text('$k kVA'),
+                              ),
+                          ],
+                          onChanged: (k) {
+                            setState(() {
+                              _kva = k ?? _kva;
+                              _prixSaisi = false;
+                              _appliquerPrixCre();
+                            });
+                          },
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: _champ(
+                          'Prix du kWh (TTC)',
+                          _prix,
+                          scheme,
+                          suffixe: '€/kWh',
+                          onEdit: () => _prixSaisi = true,
+                        ),
                       ),
-                  ],
-                  onChanged: (k) {
-                    setState(() {
-                      _kva = k ?? _kva;
-                      _prixSaisi = false;
-                      _appliquerPrixCre();
-                    });
-                  },
-                ),
+                    ],
+                  ),
 
-              const SizedBox(width: 12),
+                  if (_erreurCre != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'Tarif CRE indisponible, saisissez le prix : $_erreurCre',
+                        style: TextStyle(color: scheme.error, fontSize: 12.5),
+                      ),
+                    ),
 
-              Expanded(
-                child: _champ(
-                  'Prix du kWh (TTC)',
-                  _prix,
-                  suffixe: '€/kWh',
-                  onEdit: () => _prixSaisi = true,
-                ),
-              ),
-            ],
-          ),
-
-          if (_erreurCre != null)
-            Text(
-              'Tarif CRE indisponible, saisissez le prix : $_erreurCre',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.error,
+                  const SizedBox(height: 10),
+                  _champ(
+                    'Tarif de rachat (HT)',
+                    _rachat,
+                    scheme,
+                    suffixe: '€/kWh',
+                  ),
+                  const SizedBox(height: 10),
+                  _champ(
+                    'Autoconsommation',
+                    _autoconso,
+                    scheme,
+                    suffixe: '%',
+                  ),
+                ],
               ),
             ),
-
-          const SizedBox(height: 8),
-
-          // Tarif de rachat du surplus.
-          _champ(
-            'Tarif de rachat (HT)',
-            _rachat,
-            suffixe: '€/kWh',
           ),
-
-          const SizedBox(height: 8),
-
-          // Part de la production consommée directement.
-          _champ(
-            'Autoconsommation',
-            _autoconso,
-            suffixe: '%',
-          ),
-
           const SizedBox(height: 16),
 
           if (r == null)
-            const Text(
-              'Vérifiez les valeurs saisies.',
-              textAlign: TextAlign.center,
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'Vérifiez les valeurs saisies.',
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+              ),
             )
           else ...[
-            // Temps de retour sur investissement.
-            Text(
-              r.retourAns == null
-                  ? 'Non amorti en $horizonAns ans'
-                  : 'Retour sur investissement : '
-                      '${r.retourAns!.toStringAsFixed(1)} ans',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall,
+            // Carte de synthèse du retour sur investissement.
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.bolt_outlined,
+                              size: 20,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Rentabilité',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: ShapeDecoration(
+                            color: scheme.secondaryContainer,
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Text(
+                            '1re année : ${r.gainAnnee1.toStringAsFixed(0)} €',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSecondaryContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      r.retourAns == null
+                          ? 'Non amorti en $horizonAns ans'
+                          : 'Retour en ${r.retourAns!.toStringAsFixed(1)} ans',
+                      style: TextStyle(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: r.retourAns == null
+                            ? scheme.tertiary
+                            : scheme.primary,
+                        letterSpacing: -0.4,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Gain cumulé sur $horizonAns ans : '
+                      '${r.cumuls.isEmpty ? 0 : r.cumuls.last.toStringAsFixed(0)} €',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
             ),
-
-            const SizedBox(height: 8),
-
-            // Résultats financiers.
-            Text(
-              'Gain la 1re année : '
-              '${r.gainAnnee1.toStringAsFixed(0)} €\n'
-              'Gain cumulé sur $horizonAns ans : '
-              '${r.cumuls.isEmpty ? 0 : r.cumuls.last.toStringAsFixed(0)} €',
-              textAlign: TextAlign.center,
-            ),
-
             const SizedBox(height: 16),
 
-            // Graphique de rentabilité.
+            // Carte du graphique cumulé.
             GrapheRendement(
               cumuls: r.cumuls,
               cout: r.coutInstallation,
