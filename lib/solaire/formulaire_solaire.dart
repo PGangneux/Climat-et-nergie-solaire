@@ -50,9 +50,9 @@ class _FormulaireSolaireState extends State<FormulaireSolaire> {
     if ((texte ?? '').trim().isEmpty) {
       final toutVide =
           _surface.text.trim().isEmpty && _puissance.text.trim().isEmpty;
-      return toutVide ? 'Remplissez au moins un des deux champs' : null;
+      return toutVide ? 'Remplissez au moins un champ' : null;
     }
-    return _lire(texte) == null ? 'Entrez un nombre supérieur à 0' : null;
+    return _lire(texte) == null ? 'Nombre > 0 requis' : null;
   }
 
   /// Si les deux sont saisis, ils doivent rester cohérents.
@@ -66,7 +66,7 @@ class _FormulaireSolaireState extends State<FormulaireSolaire> {
         puissance != null &&
         rendementModule(puissanceCrete: puissance, surface: surface) >
             rendementModuleMax) {
-      return 'Puissance trop élevée pour cette surface';
+      return 'Puissance trop élevée';
     }
     return null;
   }
@@ -77,53 +77,120 @@ class _FormulaireSolaireState extends State<FormulaireSolaire> {
     widget.onCalculer(_lire(_surface.text), _lire(_puissance.text));
   }
 
+  /// Champ compact avec libellé au-dessus et unité affichée à la fin du champ de saisie.
   Widget _champ({
     required TextEditingController controleur,
     required String libelle,
     required String aide,
+    required String unite,
     required String? Function(String?) validateur,
+    required ColorScheme scheme,
   }) {
-    return TextFormField(
-      controller: controleur,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [_formatDecimal],
-      validator: validateur,
-      decoration: InputDecoration(
-        labelText: libelle,
-        hintText: aide,
-        border: const OutlineInputBorder(),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          libelle,
+          style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 6),
+        TextFormField(
+          controller: controleur,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          inputFormatters: [_formatDecimal],
+          validator: validateur,
+          decoration: InputDecoration(
+            hintText: aide,
+            suffixText: unite,
+            isDense: true,
+            filled: true,
+            fillColor: scheme.surface,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: scheme.outlineVariant),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(10),
+              borderSide: BorderSide(color: scheme.outlineVariant),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Form(
-      key: _formKey,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('Indiquez la surface et/ou la puissance crête.'),
-          const SizedBox(height: 12),
-          _champ(
-            controleur: _surface,
-            libelle: 'Surface des panneaux (m²)',
-            aide: 'Ex. : 15',
-            validateur: _valider,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // En-tête de la carte : titre + précision sur la saisie.
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Votre installation', style: theme.textTheme.titleMedium),
+                  Text(
+                    'Surface et/ou puissance',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+
+              // Les deux champs placés côte à côte.
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _champ(
+                      controleur: _surface,
+                      libelle: 'Surface (m²)',
+                      aide: '20',
+                      unite: 'm²',
+                      validateur: _valider,
+                      scheme: scheme,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _champ(
+                      controleur: _puissance,
+                      libelle: 'Puissance crête (kWc)',
+                      aide: '4.0',
+                      unite: 'kWc',
+                      validateur: _validerPuissance,
+                      scheme: scheme,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Bouton soummision.
+              FilledButton.icon(
+                onPressed: widget.chargement ? null : _soumettre,
+                icon: const Icon(Icons.solar_power_outlined, size: 18),
+                label: const Text('Calculer la production'),
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          _champ(
-            controleur: _puissance,
-            libelle: 'Puissance crête totale (kWc)',
-            aide: 'Ex. : 3',
-            validateur: _validerPuissance,
-          ),
-          const SizedBox(height: 12),
-          ElevatedButton(
-            onPressed: widget.chargement ? null : _soumettre,
-            child: const Text('Calculer'),
-          ),
-        ],
+        ),
       ),
     );
   }

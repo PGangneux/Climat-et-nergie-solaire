@@ -26,11 +26,6 @@ class Solaire extends StatefulWidget {
 }
 
 class _SolaireState extends State<Solaire> {
-  static const List<String> _nomsMois = [
-    'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
-    'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre',
-  ];
-
   Map<int, double> _production = {};
   double? _surface;
   double? _puissance;
@@ -92,48 +87,120 @@ class _SolaireState extends State<Solaire> {
     }
   }
 
-  /// Rappelle la taille retenue et signale la valeur estimée.
-  String _resumeInstallation() {
+  /// Rappelle la taille retenue et le rendement énergétique moyen
+  /// annuelle: double kWh/kWc·an, pour l'affichage du résumé.
+  String _resumeInstallation(double annuelle) {
     final t = dimensionner(surface: _surface, puissanceCrete: _puissance);
-    final surface = '${t.surface.toStringAsFixed(1)} m²'
-        '${_surface == null ? ' (estimée)' : ''}';
-    final puissance = '${t.puissanceCrete.toStringAsFixed(2)} kWc'
-        '${_puissance == null ? ' (estimée)' : ''}';
-    final rendement = rendementModule(
-      puissanceCrete: t.puissanceCrete,
-      surface: t.surface,
-    );
-    return '$surface - $puissance\n'
-        'Rendement module : ${(rendement * 100).toStringAsFixed(1)} % '
-        '- PR : ${ratioPerformanceDefaut.toStringAsFixed(2)}';
+    final rendement = (annuelle / t.puissanceCrete).toStringAsFixed(0);
+    return 'Estimation à ${widget.ville} pour une puissance crête de '
+        '${t.puissanceCrete.toStringAsFixed(1)} kWc '
+        '(${t.surface.toStringAsFixed(1)} m²), basée sur un rendement énergétique moyen '
+        'de $rendement kWh/kWc·an.';
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final annuelle = _production.values.fold(0.0, (a, b) => a + b);
+
+    // Rendement énergétique moyen affiché en sous-titre dès qu'un calcul est disponible.
+    final rendementTexte = _production.isNotEmpty
+        ? 'Rendement énergétique moyen : '
+            '${(annuelle / dimensionner(surface: _surface, puissanceCrete: _puissance).puissanceCrete).toStringAsFixed(0)} kWh/kWc·an'
+        : 'Estimation du potentiel photovoltaïque';
 
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // En-tête de la ville.
+          Text(widget.ville, style: theme.textTheme.headlineMedium),
+          const SizedBox(height: 4),
+          Text(rendementTexte, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 16),
+
+          // Carte de saisie (surface / puissance).
           FormulaireSolaire(onCalculer: _calculer, chargement: _chargement),
           const SizedBox(height: 16),
+
           if (_chargement) const LinearProgressIndicator(),
           if (_erreur != null)
             Text(
               'Erreur : $_erreur',
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+              style: TextStyle(color: scheme.error),
             ),
+
+          // Carte de résultat annuel.
           if (_production.isNotEmpty) ...[
-            Text('Production annuelle estimée à ${widget.ville} :'),
-            Text(
-              '${annuelle.toStringAsFixed(0)} kWh',
-              style: Theme.of(context).textTheme.headlineSmall,
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.wb_sunny_outlined,
+                              size: 20,
+                              color: scheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Production annuelle',
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: ShapeDecoration(
+                            color: scheme.secondaryContainer,
+                            shape: const StadiumBorder(),
+                          ),
+                          child: Text(
+                            '~${(annuelle / 12).toStringAsFixed(0)} kWh/mois',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: scheme.onSecondaryContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '${annuelle.toStringAsFixed(0)} kWh / an',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _resumeInstallation(annuelle),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
             ),
-            Text(_resumeInstallation(), textAlign: TextAlign.center),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
           ],
+
+          // Carte du graphique mensuel.
           GrapheSolaire(production: _production),
         ],
       ),
