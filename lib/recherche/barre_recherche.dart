@@ -1,3 +1,4 @@
+import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
 import 'package:climat_et_energie_solaire/recherche/carte_choix_lieu.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
@@ -11,7 +12,7 @@ class BarreRecherche extends StatefulWidget {
   final Set<String> favoris;
   final ValueChanged<String> onToggleFavori;
   final bool chargementFavoris;
-  final List<double>? coordonneesInitiales;
+  final Coordonnees? coordonneesInitiales;
 
   const BarreRecherche({
     super.key,

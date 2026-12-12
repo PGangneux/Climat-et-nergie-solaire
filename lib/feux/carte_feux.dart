@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:climat_et_energie_solaire/provider/nasa_firms_provider.dart';
+import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -8,7 +9,7 @@ import 'package:latlong2/latlong.dart';
 
 /// Carte des détections de feux autour d'un point, avec légende et synthèse.
 class CarteFeux extends StatefulWidget {
-  final List<double> coordonnees; // [latitude, longitude]
+  final Coordonnees coordonnees;
   final BilanFeux? bilan;
 
   /// Rayon de la recherche : fixe la zone dessinée et le zoom.
@@ -40,11 +41,11 @@ class _CarteFeuxState extends State<CarteFeux> {
   final MapController _mapController = MapController();
   DetectionFeu? _selection;
 
-  LatLng get _center => LatLng(widget.coordonnees[0], widget.coordonnees[1]);
+  LatLng get _center => LatLng(widget.coordonnees.latitude, widget.coordonnees.longitude);
 
   List<Rectangle> get _zones => FirmsProvider.rectangles(
-        widget.coordonnees[0],
-        widget.coordonnees[1],
+        widget.coordonnees.latitude,
+        widget.coordonnees.longitude,
         widget.rayonKm,
       );
 
@@ -103,8 +104,8 @@ class _CarteFeuxState extends State<CarteFeux> {
       _selection = null;
     }
 
-    if (oldWidget.coordonnees[0] != widget.coordonnees[0] ||
-        oldWidget.coordonnees[1] != widget.coordonnees[1] ||
+    if (oldWidget.coordonnees.latitude != widget.coordonnees.latitude ||
+        oldWidget.coordonnees.longitude != widget.coordonnees.longitude ||
         oldWidget.rayonKm != widget.rayonKm) {
       // Après l'affichage, pour ne pas bouger la carte pendant le build.
       WidgetsBinding.instance.addPostFrameCallback((_) {

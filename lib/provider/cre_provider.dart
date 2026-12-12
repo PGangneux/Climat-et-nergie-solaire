@@ -13,16 +13,24 @@ class CreProvider {
   static const String _url =
       'https://tabular-api.data.gouv.fr/api/resources/c13d05e5-9e55-4d03-bf7e-042a2ade7e49/data/';
 
-  static Map<int, double>? _cache; // une requête par session
+  static Map<int, double>? _cacheGlobal; // une requête par session
+  final http.Client _client;
+  final bool _estClientPersonnalise;
+  Map<int, double>? _cacheLocal;
+
+  CreProvider({http.Client? client})
+      : _client = client ?? http.Client(),
+        _estClientPersonnalise = client != null;
 
   /// Prix TTC du kWh en vigueur, par puissance souscrite (kVA).
   Future<Map<int, double>> getPrixKwhBase() async {
-    if (_cache != null) return _cache!;
+    final cache = _estClientPersonnalise ? _cacheLocal : _cacheGlobal;
+    if (cache != null) return cache;
 
     // 50 lignes permettent de récupérer jusqu'à 10 périodes tarifaires complètes
     final uri = Uri.parse(_url)
         .replace(queryParameters: {'__id__sort': 'desc', 'page_size': '50'});
-    final reponse = await http.get(uri);
+    final reponse = await _client.get(uri);
     if (reponse.statusCode != 200) {
       throw Exception('API data.gouv.fr : HTTP ${reponse.statusCode}');
     }
@@ -49,7 +57,13 @@ class CreProvider {
     }
     if (retenu.isEmpty) throw Exception('Aucun tarif Base trouvé');
 
-    // enregistre le resultat pour la session, puis on renvoie ce resultat
-    return _cache = {for (final e in retenu.entries) e.key: e.value.$2};
+    // Enregistre le résultat puis le renvoie.
+    final resultat = {for (final e in retenu.entries) e.key: e.value.$2};
+    if (_estClientPersonnalise) {
+      _cacheLocal = resultat;
+    } else {
+      _cacheGlobal = resultat;
+    }
+    return resultat;
   }
 }

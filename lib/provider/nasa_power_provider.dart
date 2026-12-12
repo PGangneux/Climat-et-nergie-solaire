@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:climat_et_energie_solaire/climat/calcul_climat.dart';
 import 'package:http/http.dart' as http;
 
 class NasaPowerProvider {
@@ -13,8 +14,19 @@ class NasaPowerProvider {
   // Valeur NASA pour "donnée manquante"
   static const double _valeurManquante = -999;
 
-  // Cache en mémoire partagé : clé = coordonnées arrondies + période.
-  static final Map<String, Future<Map<int, double>>> _cache = {};
+  // Caches en mémoire partagés : clé = coordonnées arrondies (+ période).
+  static final Map<String, Future<Map<int, double>>> _cacheGlobal = {};
+  static final Map<String, Future<Map<int, double>>>
+      _cacheEnsoleillementGlobal = {};
+
+  final http.Client _client;
+  final bool _estClientPersonnalise;
+  final Map<String, Future<Map<int, double>>> _cacheLocal = {};
+  final Map<String, Future<Map<int, double>>> _cacheEnsoleillementLocal = {};
+
+  NasaPowerProvider({http.Client? client})
+      : _client = client ?? http.Client(),
+        _estClientPersonnalise = client != null;
 
   /// Température moyenne (T2M) par année, en UNE seule requête
   /// pour toute la période [anneeDebut, anneeFin].
@@ -25,23 +37,22 @@ class NasaPowerProvider {
     required int anneeFin,
     void Function()? onCacheUtilise,
   }) {
+    final cache = _estClientPersonnalise ? _cacheLocal : _cacheGlobal;
     final cle = '${latitude.toStringAsFixed(2)}|${longitude.toStringAsFixed(2)}'
         '|$anneeDebut|$anneeFin';
 
-    final dejaEnCache = _cache.containsKey(cle);
-    final futur = _cache.putIfAbsent(
+    final dejaEnCache = cache.containsKey(cle);
+    final futur = cache.putIfAbsent(
       cle,
       () => _telecharger(latitude, longitude, anneeDebut, anneeFin),
     );
-
-    // Si la valeur est déjà en cache, on peut appeler le callback pour l'indiquer.
     if (dejaEnCache) {
       onCacheUtilise?.call();
     }
 
     // En cas d'échec, on ne garde pas l'erreur en cache.
     futur.catchError((_) {
-      _cache.remove(cle);
+      cache.remove(cle);
       return <int, double>{};
     });
 
@@ -53,11 +64,9 @@ class NasaPowerProvider {
     'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC',
   ];
 
-  static final Map<String, Future<Map<int, double>>> _cacheEnsoleillement = {};
-
   /// Ensoleillement moyen sur une surface HORIZONTALE, en kWh/m²/jour,
   /// pour chaque mois (clé 1 = janvier ... 12 = décembre).
-  /// Paramètre NASA : ALLSKY effet nuage SFC a la surface de la terre 
+  /// Paramètre NASA : ALLSKY effet nuage SFC a la surface de la terre
   /// SW lumière du soleil (rayonnement a courte longeur d'onde) DWN qui arrive vers le bas, sur le sol
   /// communauté RE: énergies renouvelables (solaire, éolien).
   Future<Map<int, double>> getEnsoleillementMensuel({
@@ -65,23 +74,24 @@ class NasaPowerProvider {
     required double longitude,
     void Function()? onCacheUtilise,
   }) {
+    final cache = _estClientPersonnalise
+        ? _cacheEnsoleillementLocal
+        : _cacheEnsoleillementGlobal;
     final cle =
         '${latitude.toStringAsFixed(2)}|${longitude.toStringAsFixed(2)}';
 
-    final dejaEnCache = _cacheEnsoleillement.containsKey(cle);
-    final futur = _cacheEnsoleillement.putIfAbsent(
+    final dejaEnCache = cache.containsKey(cle);
+    final futur = cache.putIfAbsent(
       cle,
       () => _telechargerEnsoleillement(latitude, longitude),
     );
-
-    // Si la valeur est déjà en cache, on peut appeler le callback pour l'indiquer.
     if (dejaEnCache) {
       onCacheUtilise?.call();
     }
 
     // En cas d'échec, on ne garde pas l'erreur en cache.
     futur.catchError((_) {
-      _cacheEnsoleillement.remove(cle);
+      cache.remove(cle);
       return <int, double>{};
     });
 
@@ -102,7 +112,7 @@ class NasaPowerProvider {
       },
     );
 
-    final response = await http.get(url);
+    final response = await _client.get(url);
 
     if (response.statusCode != 200) {
       throw Exception('Erreur NASA POWER : ${response.statusCode}');
@@ -142,7 +152,7 @@ class NasaPowerProvider {
       },
     );
 
-    final response = await http.get(url);
+    final response = await _client.get(url);
 
     if (response.statusCode != 200) {
       throw Exception('Erreur NASA POWER : ${response.statusCode}');
@@ -168,12 +178,7 @@ class NasaPowerProvider {
       parAnnee.putIfAbsent(annee, () => []).add(v);
     });
 
-    final resultat = <int, double>{};
-    parAnnee.forEach((annee, valeurs) {
-      if (valeurs.isNotEmpty) {
-        resultat[annee] = valeurs.reduce((a, b) => a + b) / valeurs.length;
-      }
-    });
+    final resultat = calculerMoyennesAnnuelles(parAnnee);
 
     if (resultat.isEmpty) {
       throw Exception('Aucune donnée NASA POWER pour cette position');

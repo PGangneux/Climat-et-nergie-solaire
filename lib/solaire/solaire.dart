@@ -1,4 +1,5 @@
 import 'package:climat_et_energie_solaire/provider/nasa_power_provider.dart';
+import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
 import 'package:climat_et_energie_solaire/solaire/calcul_production.dart';
 import 'package:climat_et_energie_solaire/solaire/formulaire_solaire.dart';
 import 'package:climat_et_energie_solaire/solaire/graphe_solaire.dart';
@@ -8,7 +9,7 @@ import 'package:flutter/material.dart';
 
 /// Estime la production photovoltaïque mensuelle pour la ville choisie.
 class Solaire extends StatefulWidget {
-  final List<double> coordonnees; // [latitude, longitude]
+  final Coordonnees coordonnees;
   final String ville;
 
   /// Appelé avec (production annuelle en kWh, puissance crête en kWc),
@@ -40,8 +41,8 @@ class _SolaireState extends State<Solaire> {
   void didUpdateWidget(Solaire oldWidget) {
     super.didUpdateWidget(oldWidget);
     final villeChangee =
-        oldWidget.coordonnees[0] != widget.coordonnees[0] ||
-        oldWidget.coordonnees[1] != widget.coordonnees[1];
+        oldWidget.coordonnees.latitude != widget.coordonnees.latitude ||
+        oldWidget.coordonnees.longitude != widget.coordonnees.longitude;
 
     // Nouvelle ville : on recalcule avec les mêmes valeurs du formulaire.
     if (villeChangee && (_surface != null || _puissance != null)) {
@@ -78,8 +79,8 @@ class _SolaireState extends State<Solaire> {
 
     try {
       final ensoleillement = await NasaPowerProvider().getEnsoleillementMensuel(
-        latitude: widget.coordonnees[0],
-        longitude: widget.coordonnees[1],
+        latitude: widget.coordonnees.latitude,
+        longitude: widget.coordonnees.longitude,
         onCacheUtilise: _notifierCache,
       );
       if (!mounted || requete != _requete) return;

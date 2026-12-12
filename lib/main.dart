@@ -58,7 +58,7 @@ class _AppShellState extends State<AppShell> {
 
   // Source de vérité unique, partagée par TOUTES les pages :
   // on géocode une fois par recherche.
-  List<double>? coordonnees;
+  Coordonnees? coordonnees;
   String? ville;
   bool chargement = false;
   String? erreur;
@@ -275,8 +275,9 @@ class _AppShellState extends State<AppShell> {
                 : IndexedStack(
                     index: sectionActive.index,
                     children: [
-                      _pageClimat(),
+                      _pageClimat(), // Section.climat
                       _pageSolaire(),
+                      // Ces pages pourront lire `coordonnees` et `ville` d'ici.
                       _pageRendement(),
                       _pageFeux(),
                     ],

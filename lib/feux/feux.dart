@@ -1,13 +1,14 @@
 import 'package:climat_et_energie_solaire/feux/carte_feux.dart';
 import 'package:climat_et_energie_solaire/feux/formulaire_feux.dart';
 import 'package:climat_et_energie_solaire/provider/nasa_firms_provider.dart';
+import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
 import 'package:climat_et_energie_solaire/sources_pied_de_page.dart';
 
 import 'package:flutter/material.dart';
 
 /// Détections de feux autour de la ville choisie, sur une période.
 class Feux extends StatefulWidget {
-  final List<double> coordonnees; // [latitude, longitude]
+  final Coordonnees coordonnees;
   final String ville;
 
   const Feux({super.key, required this.coordonnees, required this.ville});
@@ -33,8 +34,8 @@ class _FeuxState extends State<Feux> {
   void didUpdateWidget(Feux oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Nouvelle ville : les anciens résultats ne sont plus valables.
-    if (oldWidget.coordonnees[0] != widget.coordonnees[0] ||
-        oldWidget.coordonnees[1] != widget.coordonnees[1]) {
+    if (oldWidget.coordonnees.latitude != widget.coordonnees.latitude ||
+        oldWidget.coordonnees.longitude != widget.coordonnees.longitude) {
       _requete++;
       _bilan = null;
       _erreur = null;
@@ -60,8 +61,8 @@ class _FeuxState extends State<Feux> {
 
     try {
       final bilan = await FirmsProvider(mapKey: mapKey).rechercher(
-        latitude: widget.coordonnees[0],
-        longitude: widget.coordonnees[1],
+        latitude: widget.coordonnees.latitude,
+        longitude: widget.coordonnees.longitude,
         debut: debut,
         fin: fin,
         rayonKm: rayonKm,

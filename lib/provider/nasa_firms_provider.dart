@@ -107,10 +107,13 @@ class FirmsProvider {
       String.fromEnvironment('FIRMS_MAP_KEY');
 
   final String cle;
+  final http.Client _client;
 
   /// [mapKey] : clé saisie par l'utilisateur, sinon celle de la compilation.
-  FirmsProvider({String? mapKey})
-      : cle = (mapKey ?? _cleCompilation).trim();
+  /// [client] : client HTTP injectable (utile pour les tests avec MockClient).
+  FirmsProvider({String? mapKey, http.Client? client})
+      : cle = (mapKey ?? _cleCompilation).trim(),
+        _client = client ?? http.Client();
 
   /// Rectangle(s) s'étendant à [rayonKm] au nord, au sud, à l'est et à
   /// l'ouest du point. Deux rectangles si on franchit la longitude 180.
@@ -274,7 +277,7 @@ class FirmsProvider {
     final http.Response reponse;
     try {
       reponse =
-          await http.get(Uri.parse(url)).timeout(const Duration(seconds: 60));
+          await _client.get(Uri.parse(url)).timeout(const Duration(seconds: 60));
     } on TimeoutException {
       throw Exception('FIRMS ne répond pas');
     } catch (_) {

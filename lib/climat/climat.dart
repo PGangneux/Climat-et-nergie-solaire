@@ -1,5 +1,7 @@
+import 'package:climat_et_energie_solaire/climat/calcul_climat.dart';
 import 'package:climat_et_energie_solaire/climat/carte_temperature.dart';
 import 'package:climat_et_energie_solaire/provider/nasa_power_provider.dart';
+import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
 import 'package:climat_et_energie_solaire/climat/graphe_temperature.dart';
 import 'package:climat_et_energie_solaire/sources_pied_de_page.dart';
 
@@ -8,7 +10,7 @@ import 'package:flutter/material.dart';
 /// Affiche la température moyenne par année (1981 -> année courante)
 /// avec UN SEUL appel NASA, mémorisé dans le state.
 class Climat extends StatefulWidget {
-  final List<double> coordonnees; // [latitude, longitude]
+  final Coordonnees coordonnees;
   final String ville;
 
   const Climat({super.key, required this.coordonnees, required this.ville});
@@ -23,7 +25,6 @@ class _ClimatState extends State<Climat> {
   late Future<Map<int, double>> _futureTemperatures;
   bool _afficherGraphique = false;
 
-  /// Notifie l'utilisateur que les données sont chargées depuis le cache.
   void _notifierCache() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -40,8 +41,8 @@ class _ClimatState extends State<Climat> {
 
   Future<Map<int, double>> _charger() {
     return NasaPowerProvider().getTemperaturesAnnuelles(
-      latitude: widget.coordonnees[0],
-      longitude: widget.coordonnees[1],
+      latitude: widget.coordonnees.latitude,
+      longitude: widget.coordonnees.longitude,
       anneeDebut: _premiereAnnee,
       anneeFin: DateTime.now().year - 1,
       onCacheUtilise: _notifierCache,
@@ -57,9 +58,7 @@ class _ClimatState extends State<Climat> {
   @override
   void didUpdateWidget(covariant Climat oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final a = oldWidget.coordonnees;
-    final b = widget.coordonnees;
-    if (a[0] != b[0] || a[1] != b[1]) {
+    if (oldWidget.coordonnees != widget.coordonnees) {
       setState(() {
         _futureTemperatures = _charger();
       });
@@ -67,16 +66,13 @@ class _ClimatState extends State<Climat> {
   }
 
   Widget _texteDeCombien(Map<int, double> temperatures, List<int> annees) {
-    final taille = annees.length >= 20 ? 10 : (annees.length ~/ 2).clamp(1, 10);
-    final debut = annees.take(taille).toList();
-    final fin = annees.skip(annees.length - taille).toList();
+    final res = calculerEcartPeriodes(
+      temperatures: temperatures,
+      annees: annees,
+    );
+    if (res == null) return const SizedBox.shrink();
 
-    final moyDebut =
-        debut.map((a) => temperatures[a]!).reduce((a, b) => a + b) /
-        debut.length;
-    final moyFin =
-        fin.map((a) => temperatures[a]!).reduce((a, b) => a + b) / fin.length;
-    final ecart = moyFin - moyDebut;
+    final ecart = res.ecart;
     final signe = ecart >= 0 ? '+' : '';
     final verbe = ecart >= 0 ? 'augmenté' : 'diminué';
 
@@ -95,15 +91,16 @@ class _ClimatState extends State<Climat> {
             Text(
               'À ${widget.ville}, la température moyenne a $verbe de '
               '${ecart >= 0 ? '+${ecart.toStringAsFixed(1)}' : ecart.abs().toStringAsFixed(1)} °C '
-              'entre ${debut.first}–${debut.last} '
-              '(${moyDebut.toStringAsFixed(1)} °C) et ${fin.first}–${fin.last} '
-              '(${moyFin.toStringAsFixed(1)} °C).',
+              'entre ${res.anneeDebutMin}–${res.anneeDebutMax} '
+              '(${res.moyenneDebut.toStringAsFixed(1)} °C) et '
+              '${res.anneeFinMin}–${res.anneeFinMax} '
+              '(${res.moyenneFin.toStringAsFixed(1)} °C).',
             ),
             const SizedBox(height: 8),
             Text(
-              'Mesure retenue : l\'écart entre la moyenne des $taille premières '
-              'années et celle des $taille dernières années complètes, qui '
-              'neutralise les variations d\'une année isolée.',
+              "Mesure retenue : l'écart entre la moyenne des ${res.taillePeriode} premières "
+              'années et celle des ${res.taillePeriode} dernières années complètes, qui '
+              "neutralise les variations d'une année isolée.",
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
@@ -206,7 +203,6 @@ class _ClimatState extends State<Climat> {
                 'Géocodage des lieux : © OpenStreetMap contributors (Nominatim)',
               ],
             ),
-
           ],
         );
       },

@@ -1,3 +1,4 @@
+import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -6,7 +7,7 @@ import 'package:latlong2/latlong.dart';
 /// Page plein écran affichant uniquement une carte pour choisir un lieu
 /// par appui long (long press). Retourne les coordonnées [LatLng] choisies.
 class CarteChoixLieu extends StatelessWidget {
-  final List<double>? coordonneesInitiales;
+  final Coordonnees? coordonneesInitiales;
 
   const CarteChoixLieu({super.key, this.coordonneesInitiales});
 
@@ -20,8 +21,8 @@ class CarteChoixLieu extends StatelessWidget {
 
     // Si un lieu est déjà recherché, on centre la carte dessus ; sinon vue France.
     final coords = coordonneesInitiales;
-    final centre = (coords != null && coords.length >= 2)
-        ? LatLng(coords[0], coords[1])
+    final centre = coords != null
+        ? LatLng(coords.latitude, coords.longitude)
         : const LatLng(46.603354, 1.888334);
     final zoom = coords != null ? 10.0 : 5.5;
 
@@ -46,7 +47,7 @@ class CarteChoixLieu extends StatelessWidget {
             subdomains: const ['a', 'b', 'c', 'd'],
             userAgentPackageName: 'https://github.com/PGangneux/Climat-et-nergie-solaire',
           ),
-          if (coords != null && coords.length >= 2)
+          if (coords != null)
             MarkerLayer(
               markers: [
                 Marker(
