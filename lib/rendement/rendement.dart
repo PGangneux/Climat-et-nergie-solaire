@@ -1,6 +1,7 @@
 import 'package:climat_et_energie_solaire/provider/cre_provider.dart';
 import 'package:climat_et_energie_solaire/rendement/calcul_rentabilite.dart';
 import 'package:climat_et_energie_solaire/rendement/graphe_rendement.dart';
+import 'package:climat_et_energie_solaire/sources_pied_de_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -29,9 +30,7 @@ class _RendementState extends State<Rendement> {
   final _cout = TextEditingController();
   final _prix = TextEditingController();
 
-  final _rachat = TextEditingController(
-    text: tarifRachatDefaut.toString(),
-  );
+  final _rachat = TextEditingController(text: tarifRachatDefaut.toString());
 
   final _autoconso = TextEditingController(
     text: (autoconsommationDefaut * 100).toStringAsFixed(0),
@@ -123,9 +122,7 @@ class _RendementState extends State<Rendement> {
     return TextField(
       controller: c,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [
-        FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-      ],
+      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
       decoration: InputDecoration(
         labelText: libelle,
         suffixText: suffixe,
@@ -184,7 +181,8 @@ class _RendementState extends State<Rendement> {
     final taux = _lire(_autoconso);
 
     // Vérification des valeurs saisies.
-    final valide = prod > 0 &&
+    final valide =
+        prod > 0 &&
         pc > 0 &&
         cout != null &&
         cout > 0 &&
@@ -254,10 +252,7 @@ class _RendementState extends State<Rendement> {
                           value: _kva,
                           items: [
                             for (final k in (_tarifs.keys.toList()..sort()))
-                              DropdownMenuItem(
-                                value: k,
-                                child: Text('$k kVA'),
-                              ),
+                              DropdownMenuItem(value: k, child: Text('$k kVA')),
                           ],
                           onChanged: (k) {
                             setState(() {
@@ -298,12 +293,7 @@ class _RendementState extends State<Rendement> {
                     suffixe: '€/kWh',
                   ),
                   const SizedBox(height: 10),
-                  _champ(
-                    'Autoconsommation',
-                    _autoconso,
-                    scheme,
-                    suffixe: '%',
-                  ),
+                  _champ('Autoconsommation', _autoconso, scheme, suffixe: '%'),
                 ],
               ),
             ),
@@ -393,9 +383,17 @@ class _RendementState extends State<Rendement> {
             const SizedBox(height: 16),
 
             // Carte du graphique cumulé.
-            GrapheRendement(
-              cumuls: r.cumuls,
-              cout: r.coutInstallation,
+            GrapheRendement(cumuls: r.cumuls, cout: r.coutInstallation),
+
+            const SourcesPiedDePage(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              sources: [
+                "Prix de l'électricité (tarif bleu, option Base TTC) : CRE – Historique des tarifs réglementés (tabular-api.data.gouv.fr)",
+                'Tarif de revente du surplus (0,011 €/kWh HT) : photovoltaique.info (arrêté tarifaire en vigueur)',
+                "Coût moyen d'installation (1 950 €/kWc TTC) : baromètres de devis (data.gouv.fr) et photovoltaique.info",
+                'Production électrique estimée : NASA POWER (via Panneau solaire)',
+                'Géocodage des lieux : © OpenStreetMap contributors (Nominatim)',
+              ],
             ),
           ],
         ],

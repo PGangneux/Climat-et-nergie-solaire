@@ -1,6 +1,7 @@
 import 'package:climat_et_energie_solaire/climat/carte_temperature.dart';
 import 'package:climat_et_energie_solaire/provider/nasa_power_provider.dart';
 import 'package:climat_et_energie_solaire/climat/graphe_temperature.dart';
+import 'package:climat_et_energie_solaire/sources_pied_de_page.dart';
 
 import 'package:flutter/material.dart';
 
@@ -195,6 +196,17 @@ class _ClimatState extends State<Climat> {
             const SizedBox(height: 16),
 
             _texteDeCombien(temperatures, annees),
+
+            const SizedBox(height: 16),
+
+            const SourcesPiedDePage(
+              padding: EdgeInsets.symmetric(horizontal: 16),
+              sources: [
+                'Températures moyennes annuelles (T2M, depuis 1981) : NASA POWER (power.larc.nasa.gov)',
+                'Géocodage des lieux : © OpenStreetMap contributors (Nominatim)',
+              ],
+            ),
+
           ],
         );
       },

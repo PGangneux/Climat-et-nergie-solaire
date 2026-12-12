@@ -2,6 +2,7 @@ import 'package:climat_et_energie_solaire/provider/nasa_power_provider.dart';
 import 'package:climat_et_energie_solaire/solaire/calcul_production.dart';
 import 'package:climat_et_energie_solaire/solaire/formulaire_solaire.dart';
 import 'package:climat_et_energie_solaire/solaire/graphe_solaire.dart';
+import 'package:climat_et_energie_solaire/sources_pied_de_page.dart';
 
 import 'package:flutter/material.dart';
 
@@ -214,6 +215,14 @@ class _SolaireState extends State<Solaire> {
 
           // Carte du graphique mensuel.
           GrapheSolaire(production: _production),
+
+          const SourcesPiedDePage(
+            sources: [
+              'Ensoleillement mensuel : NASA POWER (power.larc.nasa.gov)',
+              'Paramètres par défaut (ratio de performance 0,75 ; rendement module 20 %) : photovoltaique.info',
+              'Géocodage des lieux : © OpenStreetMap contributors (Nominatim)',
+            ],
+          ),
         ],
       ),
     );

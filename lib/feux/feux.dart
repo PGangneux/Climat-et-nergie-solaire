@@ -1,6 +1,7 @@
 import 'package:climat_et_energie_solaire/feux/carte_feux.dart';
 import 'package:climat_et_energie_solaire/feux/formulaire_feux.dart';
 import 'package:climat_et_energie_solaire/provider/nasa_firms_provider.dart';
+import 'package:climat_et_energie_solaire/sources_pied_de_page.dart';
 
 import 'package:flutter/material.dart';
 
@@ -9,11 +10,7 @@ class Feux extends StatefulWidget {
   final List<double> coordonnees; // [latitude, longitude]
   final String ville;
 
-  const Feux({
-    super.key,
-    required this.coordonnees,
-    required this.ville,
-  });
+  const Feux({super.key, required this.coordonnees, required this.ville});
 
   @override
   State<Feux> createState() => _FeuxState();
@@ -150,10 +147,7 @@ class _FeuxState extends State<Feux> {
             const SizedBox(height: 12),
           ],
           if (_erreur != null) ...[
-            Text(
-              'Erreur : $_erreur',
-              style: TextStyle(color: scheme.error),
-            ),
+            Text('Erreur : $_erreur', style: TextStyle(color: scheme.error)),
             const SizedBox(height: 12),
           ],
 
@@ -162,6 +156,15 @@ class _FeuxState extends State<Feux> {
             coordonnees: widget.coordonnees,
             bilan: bilan,
             rayonKm: _rayonKm,
+          ),
+
+          const SourcesPiedDePage(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            sources: [
+              'Détections satellitaires de points chauds: NASA FIRMS (firms.modaps.eosdis.nasa.gov)',
+              'Fonds de carte : © OpenStreetMap contributors, © CARTO',
+              'Géocodage des lieux : © OpenStreetMap contributors (Nominatim)',
+            ],
           ),
         ],
       ),

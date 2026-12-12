@@ -197,6 +197,46 @@ class _AppShellState extends State<AppShell> {
     );
   }
 
+  Widget _inviteRecherche() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Card(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  sectionActive.icone,
+                  size: 40,
+                  color: scheme.primary,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Choisissez un lieu pour commencer',
+                  style: theme.textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Entrez une ville, une région ou un pays dans la barre '
+                  'de recherche, utilisez votre position ou choisissez un '
+                  'point sur la carte.',
+                  style: theme.textTheme.bodySmall,
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -230,16 +270,17 @@ class _AppShellState extends State<AppShell> {
               ),
             ),
           Expanded(
-            child: IndexedStack(
-              index: sectionActive.index,
-              children: [
-                _pageClimat(), // Section.climat
-                _pageSolaire(),
-                // Ces pages pourront lire `coordonnees` et `ville` d'ici.
-                _pageRendement(),
-                _pageFeux(),
-              ],
-            ),
+            child: (coordonnees == null || ville == null)
+                ? _inviteRecherche()
+                : IndexedStack(
+                    index: sectionActive.index,
+                    children: [
+                      _pageClimat(),
+                      _pageSolaire(),
+                      _pageRendement(),
+                      _pageFeux(),
+                    ],
+                  ),
           ),
         ],
       ),
