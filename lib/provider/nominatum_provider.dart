@@ -6,6 +6,7 @@ class NominatumProvider {
   // Cache mémoire : évite de re-géocoder la même recherche
   // (et respecte la limite de 1 requête/seconde de Nominatim).
   static final Map<String, List<double>> _cache = {};
+  static DateTime? _derniereRequete;
 
   Future<List<double>> getCoordonnees(String recherche) async {
     final query = recherche.trim();
@@ -24,6 +25,16 @@ class NominatumProvider {
     final enCache = _cache[cle];
     if (enCache != null) return enCache;
 
+    // Respect de la limite Nominatim : 1 requête par seconde au maximum.
+    if (_derniereRequete != null) {
+      final ecoule = DateTime.now().difference(_derniereRequete!);
+      const intervalle = Duration(seconds: 1);
+      if (ecoule < intervalle) {
+        await Future.delayed(intervalle - ecoule);
+      }
+    }
+    _derniereRequete = DateTime.now();
+
     // Uri.https encode les espaces, les &, etc.
     final url = Uri.https('nominatim.openstreetmap.org', '/search', {
       'q': query,
@@ -32,8 +43,8 @@ class NominatumProvider {
     });
 
     final response = await http.get(url, headers: {
-      // Nominatim exige un User-Agent identifiable : adapte-le à ton app.
-      'User-Agent': 'climat_et_energie_solaire/1.0 (contact: ton-email@exemple.fr)',
+      'User-Agent':
+          'https://github.com/PGangneux/Climat-et-nergie-solaire',
     });
 
     if (response.statusCode == 200) {

@@ -23,14 +23,21 @@ class NasaPowerProvider {
     required double longitude,
     required int anneeDebut,
     required int anneeFin,
+    void Function()? onCacheUtilise,
   }) {
     final cle = '${latitude.toStringAsFixed(2)}|${longitude.toStringAsFixed(2)}'
         '|$anneeDebut|$anneeFin';
 
+    final dejaEnCache = _cache.containsKey(cle);
     final futur = _cache.putIfAbsent(
       cle,
       () => _telecharger(latitude, longitude, anneeDebut, anneeFin),
     );
+
+    // Si la valeur est déjà en cache, on peut appeler le callback pour l'indiquer.
+    if (dejaEnCache) {
+      onCacheUtilise?.call();
+    }
 
     // En cas d'échec, on ne garde pas l'erreur en cache.
     futur.catchError((_) {
@@ -56,14 +63,21 @@ class NasaPowerProvider {
   Future<Map<int, double>> getEnsoleillementMensuel({
     required double latitude,
     required double longitude,
+    void Function()? onCacheUtilise,
   }) {
     final cle =
         '${latitude.toStringAsFixed(2)}|${longitude.toStringAsFixed(2)}';
 
+    final dejaEnCache = _cacheEnsoleillement.containsKey(cle);
     final futur = _cacheEnsoleillement.putIfAbsent(
       cle,
       () => _telechargerEnsoleillement(latitude, longitude),
     );
+
+    // Si la valeur est déjà en cache, on peut appeler le callback pour l'indiquer.
+    if (dejaEnCache) {
+      onCacheUtilise?.call();
+    }
 
     // En cas d'échec, on ne garde pas l'erreur en cache.
     futur.catchError((_) {

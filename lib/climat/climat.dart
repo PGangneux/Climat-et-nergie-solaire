@@ -10,11 +10,7 @@ class Climat extends StatefulWidget {
   final List<double> coordonnees; // [latitude, longitude]
   final String ville;
 
-  const Climat({
-    super.key,
-    required this.coordonnees,
-    required this.ville,
-  });
+  const Climat({super.key, required this.coordonnees, required this.ville});
 
   @override
   State<Climat> createState() => _ClimatState();
@@ -26,12 +22,28 @@ class _ClimatState extends State<Climat> {
   late Future<Map<int, double>> _futureTemperatures;
   bool _afficherGraphique = false;
 
+  /// Notifie l'utilisateur que les données sont chargées depuis le cache.
+  void _notifierCache() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Données climatiques chargées depuis le cache'),
+            duration: Duration(milliseconds: 1500),
+          ),
+        );
+    });
+  }
+
   Future<Map<int, double>> _charger() {
     return NasaPowerProvider().getTemperaturesAnnuelles(
       latitude: widget.coordonnees[0],
       longitude: widget.coordonnees[1],
       anneeDebut: _premiereAnnee,
       anneeFin: DateTime.now().year - 1,
+      onCacheUtilise: _notifierCache,
     );
   }
 
@@ -60,7 +72,7 @@ class _ClimatState extends State<Climat> {
 
     final moyDebut =
         debut.map((a) => temperatures[a]!).reduce((a, b) => a + b) /
-            debut.length;
+        debut.length;
     final moyFin =
         fin.map((a) => temperatures[a]!).reduce((a, b) => a + b) / fin.length;
     final ecart = moyFin - moyDebut;

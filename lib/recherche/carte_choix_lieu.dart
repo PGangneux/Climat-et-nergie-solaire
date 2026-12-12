@@ -44,7 +44,7 @@ class CarteChoixLieu extends StatelessWidget {
             urlTemplate:
                 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png$suffixeCle',
             subdomains: const ['a', 'b', 'c', 'd'],
-            userAgentPackageName: 'climat_et_energie_solaire',
+            userAgentPackageName: 'https://github.com/PGangneux/Climat-et-nergie-solaire',
           ),
           if (coords != null && coords.length >= 2)
             MarkerLayer(

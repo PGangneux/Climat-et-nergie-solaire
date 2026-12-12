@@ -40,12 +40,26 @@ class _SolaireState extends State<Solaire> {
     super.didUpdateWidget(oldWidget);
     final villeChangee =
         oldWidget.coordonnees[0] != widget.coordonnees[0] ||
-            oldWidget.coordonnees[1] != widget.coordonnees[1];
+        oldWidget.coordonnees[1] != widget.coordonnees[1];
 
     // Nouvelle ville : on recalcule avec les mêmes valeurs du formulaire.
     if (villeChangee && (_surface != null || _puissance != null)) {
       _calculer(_surface, _puissance);
     }
+  }
+
+  void _notifierCache() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text("Données d'ensoleillement chargées depuis le cache"),
+            duration: Duration(milliseconds: 1500),
+          ),
+        );
+    });
   }
 
   Future<void> _calculer(double? surface, double? puissance) async {
@@ -65,6 +79,7 @@ class _SolaireState extends State<Solaire> {
       final ensoleillement = await NasaPowerProvider().getEnsoleillementMensuel(
         latitude: widget.coordonnees[0],
         longitude: widget.coordonnees[1],
+        onCacheUtilise: _notifierCache,
       );
       if (!mounted || requete != _requete) return;
       setState(() {
@@ -107,7 +122,7 @@ class _SolaireState extends State<Solaire> {
     // Rendement énergétique moyen affiché en sous-titre dès qu'un calcul est disponible.
     final rendementTexte = _production.isNotEmpty
         ? 'Rendement énergétique moyen : '
-            '${(annuelle / dimensionner(surface: _surface, puissanceCrete: _puissance).puissanceCrete).toStringAsFixed(0)} kWh/kWc·an'
+              '${(annuelle / dimensionner(surface: _surface, puissanceCrete: _puissance).puissanceCrete).toStringAsFixed(0)} kWh/kWc·an'
         : 'Estimation du potentiel photovoltaïque';
 
     return Padding(
@@ -128,10 +143,7 @@ class _SolaireState extends State<Solaire> {
 
           if (_chargement) const LinearProgressIndicator(),
           if (_erreur != null)
-            Text(
-              'Erreur : $_erreur',
-              style: TextStyle(color: scheme.error),
-            ),
+            Text('Erreur : $_erreur', style: TextStyle(color: scheme.error)),
 
           // Carte de résultat annuel.
           if (_production.isNotEmpty) ...[
