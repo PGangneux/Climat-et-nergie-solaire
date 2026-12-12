@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:climat_et_energie_solaire/barre_navigation.dart';
-import 'package:climat_et_energie_solaire/barre_recherche.dart';
 import 'package:climat_et_energie_solaire/provider/nominatum_provider.dart';
 import 'package:climat_et_energie_solaire/climat/climat.dart';
 import 'package:climat_et_energie_solaire/feux/feux.dart';
+import 'package:climat_et_energie_solaire/recherche/barre_recherche.dart';
+import 'package:climat_et_energie_solaire/recherche/tiroir_favoris.dart';
 import 'package:climat_et_energie_solaire/rendement/rendement.dart';
 import 'package:climat_et_energie_solaire/solaire/solaire.dart';
 import 'package:climat_et_energie_solaire/theme.dart';
@@ -46,8 +48,13 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   final NominatumProvider _nominatum = NominatumProvider();
+  final TextEditingController _searchController = TextEditingController();
 
   Section sectionActive = Section.climat;
+
+  // Favoris persistés localement et affichés dans la barre latérale.
+  Set<String> _favoris = {};
+  bool _chargementFavoris = true;
 
   // Source de vérité unique, partagée par TOUTES les pages :
   // on géocode une fois par recherche.
@@ -59,6 +66,47 @@ class _AppShellState extends State<AppShell> {
   // Résultat de la page Solaire, réutilisé par la page Rendement.
   double? productionAnnuelle;
   double? puissanceCrete;
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerFavoris();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _chargerFavoris() async {
+    final prefs = await SharedPreferences.getInstance();
+    final liste = prefs.getStringList('favoris');
+    if (!mounted) return;
+    setState(() {
+      _favoris = {...?liste};
+      _chargementFavoris = false;
+    });
+  }
+
+  Future<void> _basculerFavori(String texte) async {
+    final valeur = texte.trim();
+    if (valeur.isEmpty) return;
+
+    setState(() {
+      if (!_favoris.remove(valeur)) {
+        _favoris.add(valeur);
+      }
+    });
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('favoris', _favoris.toList());
+  }
+
+  void _choisirFavori(String favori) {
+    _searchController.text = favori;
+    rechercher(favori);
+  }
 
   Future<void> rechercher(String localisation) async {
     final query = localisation.trim();
@@ -153,12 +201,25 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(sectionActive.libelle)),
+      // Barre latérale des favoris : ajoute automatiquement le menu hamburger dans l'AppBar.
+      drawer: TiroirFavoris(
+        favoris: _favoris,
+        onChoisir: _choisirFavori,
+        onSupprimer: _basculerFavori,
+      ),
       body: Column(
         children: [
           // Barre de recherche commune à toutes les pages.
           // Elle est hors de l'IndexedStack : elle ne change jamais
-          // quand on navigue, et son texte / ses favoris sont conservés.
-          BarreRecherche(onSearch: rechercher),
+          // quand on navigue, et son texte est conservé.
+          BarreRecherche(
+            controller: _searchController,
+            onSearch: rechercher,
+            favoris: _favoris,
+            onToggleFavori: _basculerFavori,
+            chargementFavoris: _chargementFavoris,
+            coordonneesInitiales: coordonnees,
+          ),
           if (chargement) const LinearProgressIndicator(),
           if (erreur != null)
             Padding(
