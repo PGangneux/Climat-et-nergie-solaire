@@ -22,22 +22,56 @@ class Coordonnees {
   String toString() => 'Coordonnees($latitude, $longitude)';
 }
 
+/// Résultat d'une recherche Nominatim (nom complet et coordonnées typées).
+class LieuNomine {
+  final String nom;
+  final Coordonnees coordonnees;
+
+  const LieuNomine({required this.nom, required this.coordonnees});
+
+  /// Libellé raccourci (2 premiers segments) pour l'affichage en titre.
+  String get nomCourt {
+    final parts = nom
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return nom;
+    if (parts.length <= 2) return parts.join(', ');
+    return '${parts[0]}, ${parts[1]}';
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is LieuNomine &&
+      other.nom == nom &&
+      other.coordonnees == coordonnees;
+
+  @override
+  int get hashCode => Object.hash(nom, coordonnees);
+}
+
 class NominatumProvider {
   // Cache mémoire global : évite de re-géocoder la même recherche
   // (et respecte la limite de 1 requête/seconde de Nominatim).
-  static final Map<String, Coordonnees> _cacheGlobal = {};
+  static final Map<String, List<LieuNomine>> _cacheGlobal = {};
   static DateTime? _derniereRequete;
 
   final http.Client _client; // objet responsable de l'envoi des requêtes HTTP
   // utile pour les tests, car chaque instance peut avoir son propre cache.
-  final Map<String, Coordonnees> _cacheLocal = {}; 
+  final Map<String, List<LieuNomine>> _cacheLocal = {};
   final bool _estClientPersonnalise; // Client personnalisé : utilisation d'un cache local.
 
   NominatumProvider({http.Client? client})
     : _client = client ?? http.Client(),
       _estClientPersonnalise = client != null;
 
-  Future<Coordonnees> getCoordonnees(String recherche) async {
+
+  /// Retourne la liste des lieux correspondant à [recherche] (jusqu'à [limite]).
+  Future<List<LieuNomine>> rechercherLieux(
+    String recherche, {
+    int limite = 5,
+  }) async {
     final query = recherche.trim();
 
     // Cas "latitude, longitude" : on n'utilise pas Nominatim.
@@ -46,12 +80,12 @@ class NominatumProvider {
       final lat = double.tryParse(morceaux[0].trim());
       final lon = double.tryParse(morceaux[1].trim());
       if (lat != null && lon != null) {
-        return Coordonnees(lat, lon);
+        return [LieuNomine(nom: query, coordonnees: Coordonnees(lat, lon))];
       }
     }
 
     final cache = _estClientPersonnalise ? _cacheLocal : _cacheGlobal;
-    final cle = query.toLowerCase();
+    final cle = '${query.toLowerCase()}|$limite';
     final enCache = cache[cle];
     if (enCache != null) return enCache;
 
@@ -71,7 +105,7 @@ class NominatumProvider {
     final url = Uri.https('nominatim.openstreetmap.org', '/search', {
       'q': query,
       'format': 'json',
-      'limit': '1',
+      'limit': limite.toString(),
     });
 
     final response = await _client.get(
@@ -85,11 +119,20 @@ class NominatumProvider {
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
       if (data is List && data.isNotEmpty) {
-        final lat = double.parse(data[0]['lat']);
-        final lon = double.parse(data[0]['lon']);
-        final coords = Coordonnees(lat, lon);
-        cache[cle] = coords;
-        return coords;
+        final lieux = <LieuNomine>[
+          for (final item in data)
+            LieuNomine(
+              nom: (item['display_name'] as String?)?.trim().isNotEmpty == true
+                  ? (item['display_name'] as String).trim()
+                  : query,
+              coordonnees: Coordonnees(
+                double.parse(item['lat']),
+                double.parse(item['lon']),
+              ),
+            ),
+        ];
+        cache[cle] = lieux;
+        return lieux;
       }
       throw Exception('Aucune coordonnée trouvée pour $query');
     }

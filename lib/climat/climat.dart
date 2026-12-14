@@ -165,29 +165,38 @@ class _ClimatState extends State<Climat> {
                 ),
               )
             else
-              // Grille de cartes : 2 lignes, défilement horizontal
-              SizedBox(
-                height: 320,
-                child: GridView.builder(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.all(8),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 8,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: 0.65,
-                  ),
-                  itemCount: annees.length,
-                  itemBuilder: (context, index) {
-                    final annee = annees[index];
+              // Grille de cartes à défilement horizontal (gauche à droite), adaptée à la largeur.
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final largeur = constraints.maxWidth;
+                  final lignes = largeur >= 720 ? 3 : 2;
+                  final hauteur = largeur >= 720 ? 310.0 : 210.0;
+                  final largeurCarte = largeur >= 720 ? 195.0 : 175.0;
 
-                    return CarteTemperature(
-                      ville: widget.ville,
-                      annee: annee,
-                      temperature: temperatures[annee]!,
-                    );
-                  },
-                ),
+                  return SizedBox(
+                    height: hauteur,
+                    child: GridView.builder(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.all(8),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: lignes,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        mainAxisExtent: largeurCarte,
+                      ),
+                      itemCount: annees.length,
+                      itemBuilder: (context, index) {
+                        final annee = annees[index];
+
+                        return CarteTemperature(
+                          ville: widget.ville,
+                          annee: annee,
+                          temperature: temperatures[annee]!,
+                        );
+                      },
+                    ),
+                  );
+                },
               ),
 
             const SizedBox(height: 16),

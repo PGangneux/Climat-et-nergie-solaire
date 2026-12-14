@@ -46,26 +46,31 @@ class BarreNavigation extends StatelessWidget {
   }
 }
 
-/// Page temporaire pour les sections pas encore développées.
-class PageEnConstruction extends StatelessWidget {
-  final Section section;
+/// Barre de navigation latérale (Material 3) pour tablette et ordinateur.
+class RailNavigation extends StatelessWidget {
+  final Section sectionActive;
+  final ValueChanged<Section> onSectionChoisie;
 
-  const PageEnConstruction({super.key, required this.section});
+  const RailNavigation({
+    super.key,
+    required this.sectionActive,
+    required this.onSectionChoisie,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(section.iconeSelectionnee, size: 48),
-          const SizedBox(height: 12),
-          Text(
-            '${section.libelle} : bientôt disponible',
-            style: Theme.of(context).textTheme.titleMedium,
+    return NavigationRail(
+      selectedIndex: sectionActive.index,
+      onDestinationSelected: (index) => onSectionChoisie(Section.values[index]),
+      labelType: NavigationRailLabelType.all,
+      destinations: [
+        for (final section in Section.values)
+          NavigationRailDestination(
+            icon: Icon(section.icone),
+            selectedIcon: Icon(section.iconeSelectionnee),
+            label: Text(section.libelle),
           ),
-        ],
-      ),
+      ],
     );
   }
 }

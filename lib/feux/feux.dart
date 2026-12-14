@@ -135,28 +135,70 @@ class _FeuxState extends State<Feux> {
           ),
           const SizedBox(height: 16),
 
-          // Carte de saisie de la période et du rayon.
-          FormulaireFeux(
-            onRechercher: _rechercher,
-            demanderCle: _demanderCle,
-            chargement: _chargement,
-          ),
-          const SizedBox(height: 16),
+          // Sur tablette/ordinateur : critères à gauche, carte des foyers à droite.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final formulaire = FormulaireFeux(
+                onRechercher: _rechercher,
+                demanderCle: _demanderCle,
+                chargement: _chargement,
+              );
+              final carte = CarteFeux(
+                coordonnees: widget.coordonnees,
+                bilan: bilan,
+                rayonKm: _rayonKm,
+              );
 
-          if (_chargement) ...[
-            LinearProgressIndicator(value: _avancement),
-            const SizedBox(height: 12),
-          ],
-          if (_erreur != null) ...[
-            Text('Erreur : $_erreur', style: TextStyle(color: scheme.error)),
-            const SizedBox(height: 12),
-          ],
+              if (constraints.maxWidth >= 700) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          formulaire,
+                          if (_chargement) ...[
+                            const SizedBox(height: 12),
+                            LinearProgressIndicator(value: _avancement),
+                          ],
+                          if (_erreur != null) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              'Erreur : $_erreur',
+                              style: TextStyle(color: scheme.error),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(flex: 6, child: carte),
+                  ],
+                );
+              }
 
-          // Carte des foyers FIRMS (inclut légende, synthèse et note permanente).
-          CarteFeux(
-            coordonnees: widget.coordonnees,
-            bilan: bilan,
-            rayonKm: _rayonKm,
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  formulaire,
+                  const SizedBox(height: 16),
+                  if (_chargement) ...[
+                    LinearProgressIndicator(value: _avancement),
+                    const SizedBox(height: 12),
+                  ],
+                  if (_erreur != null) ...[
+                    Text(
+                      'Erreur : $_erreur',
+                      style: TextStyle(color: scheme.error),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  carte,
+                ],
+              );
+            },
           ),
 
           const SourcesPiedDePage(

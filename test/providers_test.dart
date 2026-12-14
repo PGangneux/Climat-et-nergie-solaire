@@ -18,9 +18,10 @@ void main() {
       });
 
       final provider = NominatumProvider(client: client);
-      final coords = await provider.getCoordonnees('45.76404, 4.83566');
+      final lieux = await provider.rechercherLieux('45.76404, 4.83566');
 
-      expect(coords, const Coordonnees(45.76404, 4.83566));
+      expect(lieux.length, 1);
+      expect(lieux.first.coordonnees, const Coordonnees(45.76404, 4.83566));
       expect(appels, 0);
     });
 
@@ -41,24 +42,56 @@ void main() {
       });
 
       final provider = NominatumProvider(client: client);
-      final c1 = await provider.getCoordonnees('Lyon');
-      final c2 = await provider.getCoordonnees('  lyon ');
+      final l1 = await provider.rechercherLieux('Lyon');
+      final l2 = await provider.rechercherLieux('  lyon ');
 
-      expect(c1, const Coordonnees(45.7578137, 4.8320114));
-      expect(c2, c1);
+      expect(l1.length, 1);
+      expect(l1.first.coordonnees, const Coordonnees(45.7578137, 4.8320114));
+      expect(l2, l1);
       expect(appels, 1);
+    });
+
+    test('rechercherLieux retourne plusieurs homonymes typés', () async {
+      final client = MockClient((request) async {
+        expect(request.url.queryParameters['limit'], '5');
+        return http.Response(
+          jsonEncode([
+            {
+              'display_name': 'Valence, Drôme, Auvergne-Rhône-Alpes, France',
+              'lat': '44.9333',
+              'lon': '4.8924',
+            },
+            {
+              'display_name': 'Valence, Communauté valencienne, Espagne',
+              'lat': '39.4699',
+              'lon': '-0.3763',
+            },
+          ]),
+          200,
+        );
+      });
+
+      final lieux = await NominatumProvider(
+        client: client,
+      ).rechercherLieux('Valence');
+
+      expect(lieux.length, 2);
+      expect(lieux[0].nomCourt, 'Valence, Drôme');
+      expect(lieux[0].coordonnees, const Coordonnees(44.9333, 4.8924));
+      expect(lieux[1].nomCourt, 'Valence, Communauté valencienne');
+      expect(lieux[1].coordonnees, const Coordonnees(39.4699, -0.3763));
     });
 
     test('lève une exception si aucun résultat ou erreur HTTP', () async {
       final clientVide = MockClient((_) async => http.Response('[]', 200));
       expect(
-        () => NominatumProvider(client: clientVide).getCoordonnees('Inconnue'),
+        () => NominatumProvider(client: clientVide).rechercherLieux('Inconnue'),
         throwsException,
       );
 
       final clientErreur = MockClient((_) async => http.Response('Erreur', 429));
       expect(
-        () => NominatumProvider(client: clientErreur).getCoordonnees('Paris'),
+        () => NominatumProvider(client: clientErreur).rechercherLieux('Paris'),
         throwsException,
       );
     });

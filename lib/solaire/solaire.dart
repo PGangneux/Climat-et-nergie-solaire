@@ -139,83 +139,133 @@ class _SolaireState extends State<Solaire> {
           Text(rendementTexte, style: theme.textTheme.bodySmall),
           const SizedBox(height: 16),
 
-          // Carte de saisie (surface / puissance).
-          FormulaireSolaire(onCalculer: _calculer, chargement: _chargement),
-          const SizedBox(height: 16),
-
-          if (_chargement) const LinearProgressIndicator(),
-          if (_erreur != null)
-            Text('Erreur : $_erreur', style: TextStyle(color: scheme.error)),
-
-          // Carte de résultat annuel.
-          if (_production.isNotEmpty) ...[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
+          // Sur tablette/ordinateur : saisie + résumé à gauche, graphique à droite.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final carteFormulaire = FormulaireSolaire(
+                onCalculer: _calculer,
+                chargement: _chargement,
+              );
+              final carteResultat = _production.isEmpty
+                  ? null
+                  : Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.wb_sunny_outlined,
-                              size: 20,
-                              color: scheme.primary,
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.wb_sunny_outlined,
+                                      size: 20,
+                                      color: scheme.primary,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Production annuelle',
+                                      style: theme.textTheme.titleMedium,
+                                    ),
+                                  ],
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: ShapeDecoration(
+                                    color: scheme.secondaryContainer,
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  child: Text(
+                                    '~${(annuelle / 12).toStringAsFixed(0)} kWh/mois',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.onSecondaryContainer,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(height: 10),
                             Text(
-                              'Production annuelle',
-                              style: theme.textTheme.titleMedium,
+                              '${annuelle.toStringAsFixed(0)} kWh / an',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.primary,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              _resumeInstallation(annuelle),
+                              style: theme.textTheme.bodySmall,
                             ),
                           ],
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: ShapeDecoration(
-                            color: scheme.secondaryContainer,
-                            shape: const StadiumBorder(),
-                          ),
-                          child: Text(
-                            '~${(annuelle / 12).toStringAsFixed(0)} kWh/mois',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onSecondaryContainer,
+                      ),
+                    );
+              final graphe = GrapheSolaire(production: _production);
+
+              if (constraints.maxWidth >= 700) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          carteFormulaire,
+                          if (_chargement) ...[
+                            const SizedBox(height: 12),
+                            const LinearProgressIndicator(),
+                          ],
+                          if (_erreur != null) ...[
+                            const SizedBox(height: 12),
+                            Text(
+                              'Erreur : $_erreur',
+                              style: TextStyle(color: scheme.error),
                             ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      '${annuelle.toStringAsFixed(0)} kWh / an',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.primary,
-                        letterSpacing: -0.5,
+                          ],
+                          if (carteResultat != null) ...[
+                            const SizedBox(height: 16),
+                            carteResultat,
+                          ],
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _resumeInstallation(annuelle),
-                      style: theme.textTheme.bodySmall,
-                    ),
+                    const SizedBox(width: 16),
+                    Expanded(flex: 6, child: graphe),
                   ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
+                );
+              }
 
-          // Carte du graphique mensuel.
-          GrapheSolaire(production: _production),
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  carteFormulaire,
+                  const SizedBox(height: 16),
+                  if (_chargement) const LinearProgressIndicator(),
+                  if (_erreur != null)
+                    Text(
+                      'Erreur : $_erreur',
+                      style: TextStyle(color: scheme.error),
+                    ),
+                  if (carteResultat != null) ...[
+                    carteResultat,
+                    const SizedBox(height: 16),
+                  ],
+                  graphe,
+                ],
+              );
+            },
+          ),
 
           const SourcesPiedDePage(
             sources: [

@@ -222,169 +222,194 @@ class _RendementState extends State<Rendement> {
           ),
           const SizedBox(height: 16),
 
-          // Carte des paramètres financiers.
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Paramètres financiers',
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 14),
-
-                  _champ(
-                    'Coût du devis (TTC)',
-                    _cout,
-                    scheme,
-                    suffixe: '€',
-                    onEdit: () => _coutSaisi = true,
-                  ),
-                  const SizedBox(height: 10),
-
-                  // Puissance souscrite (CRE) et prix du kWh.
-                  Row(
+          // Sur tablette/ordinateur : paramètres à gauche, rentabilité + graphique à droite.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final carteParametres = Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_tarifs.isNotEmpty) ...[
-                        DropdownButton<int>(
-                          value: _kva,
-                          items: [
-                            for (final k in (_tarifs.keys.toList()..sort()))
-                              DropdownMenuItem(value: k, child: Text('$k kVA')),
-                          ],
-                          onChanged: (k) {
-                            setState(() {
-                              _kva = k ?? _kva;
-                              _prixSaisi = false;
-                              _appliquerPrixCre();
-                            });
-                          },
-                        ),
-                        const SizedBox(width: 12),
-                      ],
-                      Expanded(
-                        child: _champ(
-                          'Prix du kWh (TTC)',
-                          _prix,
-                          scheme,
-                          suffixe: '€/kWh',
-                          onEdit: () => _prixSaisi = true,
-                        ),
+                      Text(
+                        'Paramètres financiers',
+                        style: theme.textTheme.titleMedium,
                       ),
+                      const SizedBox(height: 14),
+                      _champ(
+                        'Coût du devis (TTC)',
+                        _cout,
+                        scheme,
+                        suffixe: '€',
+                        onEdit: () => _coutSaisi = true,
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          if (_tarifs.isNotEmpty) ...[
+                            DropdownButton<int>(
+                              value: _kva,
+                              items: [
+                                for (final k in (_tarifs.keys.toList()..sort()))
+                                  DropdownMenuItem(
+                                    value: k,
+                                    child: Text('$k kVA'),
+                                  ),
+                              ],
+                              onChanged: (k) {
+                                setState(() {
+                                  _kva = k ?? _kva;
+                                  _prixSaisi = false;
+                                  _appliquerPrixCre();
+                                });
+                              },
+                            ),
+                            const SizedBox(width: 12),
+                          ],
+                          Expanded(
+                            child: _champ(
+                              'Prix du kWh (TTC)',
+                              _prix,
+                              scheme,
+                              suffixe: '€/kWh',
+                              onEdit: () => _prixSaisi = true,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_erreurCre != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Tarif CRE indisponible, saisissez le prix : $_erreurCre',
+                            style: TextStyle(color: scheme.error, fontSize: 12.5),
+                          ),
+                        ),
+                      const SizedBox(height: 10),
+                      _champ(
+                        'Tarif de rachat (HT)',
+                        _rachat,
+                        scheme,
+                        suffixe: '€/kWh',
+                      ),
+                      const SizedBox(height: 10),
+                      _champ('Autoconsommation', _autoconso, scheme, suffixe: '%'),
                     ],
                   ),
-
-                  if (_erreurCre != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        'Tarif CRE indisponible, saisissez le prix : $_erreurCre',
-                        style: TextStyle(color: scheme.error, fontSize: 12.5),
-                      ),
-                    ),
-
-                  const SizedBox(height: 10),
-                  _champ(
-                    'Tarif de rachat (HT)',
-                    _rachat,
-                    scheme,
-                    suffixe: '€/kWh',
-                  ),
-                  const SizedBox(height: 10),
-                  _champ('Autoconsommation', _autoconso, scheme, suffixe: '%'),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          if (r == null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  'Vérifiez les valeurs saisies.',
-                  style: theme.textTheme.bodyMedium,
-                  textAlign: TextAlign.center,
                 ),
-              ),
-            )
-          else ...[
-            // Carte de synthèse du retour sur investissement.
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Row(
+              );
+
+              final colonneResultats = Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (r == null)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          'Vérifiez les valeurs saisies.',
+                          style: theme.textTheme.bodyMedium,
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    )
+                  else ...[
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(
-                              Icons.bolt_outlined,
-                              size: 20,
-                              color: scheme.primary,
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      Icons.bolt_outlined,
+                                      size: 20,
+                                      color: scheme.primary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Rentabilité',
+                                      style: theme.textTheme.titleMedium,
+                                    ),
+                                  ],
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: ShapeDecoration(
+                                    color: scheme.secondaryContainer,
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  child: Text(
+                                    '1re année : ${r.gainAnnee1.toStringAsFixed(0)} €',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.onSecondaryContainer,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(width: 6),
+                            const SizedBox(height: 10),
                             Text(
-                              'Rentabilité',
-                              style: theme.textTheme.titleMedium,
+                              r.retourAns == null
+                                  ? 'Non amorti en $horizonAns ans'
+                                  : 'Retour en ${r.retourAns!.toStringAsFixed(1)} ans',
+                              style: TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w700,
+                                color: r.retourAns == null
+                                    ? scheme.tertiary
+                                    : scheme.primary,
+                                letterSpacing: -0.4,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'Gain cumulé sur $horizonAns ans : '
+                              '${r.cumuls.isEmpty ? 0 : r.cumuls.last.toStringAsFixed(0)} €',
+                              style: theme.textTheme.bodySmall,
                             ),
                           ],
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: ShapeDecoration(
-                            color: scheme.secondaryContainer,
-                            shape: const StadiumBorder(),
-                          ),
-                          child: Text(
-                            '1re année : ${r.gainAnnee1.toStringAsFixed(0)} €',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onSecondaryContainer,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      r.retourAns == null
-                          ? 'Non amorti en $horizonAns ans'
-                          : 'Retour en ${r.retourAns!.toStringAsFixed(1)} ans',
-                      style: TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w700,
-                        color: r.retourAns == null
-                            ? scheme.tertiary
-                            : scheme.primary,
-                        letterSpacing: -0.4,
                       ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Gain cumulé sur $horizonAns ans : '
-                      '${r.cumuls.isEmpty ? 0 : r.cumuls.last.toStringAsFixed(0)} €',
-                      style: theme.textTheme.bodySmall,
-                    ),
+                    const SizedBox(height: 16),
+                    GrapheRendement(cumuls: r.cumuls, cout: r.coutInstallation),
                   ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
+                ],
+              );
 
-            // Carte du graphique cumulé.
-            GrapheRendement(cumuls: r.cumuls, cout: r.coutInstallation),
+              if (constraints.maxWidth >= 700) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(flex: 5, child: carteParametres),
+                    const SizedBox(width: 16),
+                    Expanded(flex: 6, child: colonneResultats),
+                  ],
+                );
+              }
 
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  carteParametres,
+                  const SizedBox(height: 16),
+                  colonneResultats,
+                ],
+              );
+            },
+          ),
+
+          if (r != null)
             const SourcesPiedDePage(
               padding: EdgeInsets.symmetric(horizontal: 16),
               sources: [
@@ -395,7 +420,6 @@ class _RendementState extends State<Rendement> {
                 'Géocodage des lieux : © OpenStreetMap contributors (Nominatim)',
               ],
             ),
-          ],
         ],
       ),
     );
