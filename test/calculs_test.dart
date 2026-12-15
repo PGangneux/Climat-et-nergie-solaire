@@ -35,9 +35,9 @@ void main() {
       expect(ecart.anneeDebutMax, 2009);
       expect(ecart.anneeFinMin, 2015);
       expect(ecart.anneeFinMax, 2024);
-      expect(ecart.moyenneDebut, closeTo(10.0, 1e-9));
-      expect(ecart.moyenneFin, closeTo(12.0, 1e-9));
-      expect(ecart.ecart, closeTo(2.0, 1e-9));
+      expect(ecart.moyenneDebut, 10.0 );
+      expect(ecart.moyenneFin,12.0);
+      expect(ecart.ecart, 2.0);
     });
 
     test('calculerEcartPeriodes adapte la taille si < 20 ans et gère le vide', () {
@@ -53,9 +53,9 @@ void main() {
 
       expect(ecart, isNotNull);
       expect(ecart!.taillePeriode, 2);
-      expect(ecart.moyenneDebut, closeTo(12.0, 1e-9));
-      expect(ecart.moyenneFin, closeTo(15.0, 1e-9));
-      expect(ecart.ecart, closeTo(3.0, 1e-9));
+      expect(ecart.moyenneDebut, 12.0);
+      expect(ecart.moyenneFin, 15.0);
+      expect(ecart.ecart, 3.0);
     });
 
     test('calculerTendanceLineaire retrouve la droite exacte', () {

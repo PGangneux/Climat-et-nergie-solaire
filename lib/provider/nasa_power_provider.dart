@@ -104,7 +104,7 @@ class NasaPowerProvider {
   ) async {
     final url = Uri.parse(climatologieUrl).replace(
       queryParameters: {
-        'parameters': 'ALLSKY_SFC_SW_DWN',
+        'parameters': 'ALLSKY_SFC_SW_DWN', // rayonnement solaire horizontal (kWh/m²/jour)
         'community': 'RE', // RE : valeurs en kWh/m²/jour
         'longitude': longitude.toString(),
         'latitude': latitude.toString(),
@@ -142,7 +142,7 @@ class NasaPowerProvider {
   ) async {
     final url = Uri.parse(baseUrl).replace(
       queryParameters: {
-        'parameters': 'T2M',
+        'parameters': 'T2M', // température moyenne de l'air à 2 m au-dessus du sol (°C)
         'community': 'RE',
         'longitude': longitude.toString(),
         'latitude': latitude.toString(),
@@ -162,8 +162,7 @@ class NasaPowerProvider {
     final Map<String, dynamic> mensuel =
         data['properties']['parameter']['T2M'];
 
-    // Clés au format AAAAMM (01..12). Le mois "13" est la moyenne annuelle
-    // fournie par NASA : on l'ignore et on recalcule nous-mêmes.
+    // Clés au format AAAAMM (01..12)
     final Map<int, List<double>> parAnnee = {};
 
     mensuel.forEach((cle, valeur) {

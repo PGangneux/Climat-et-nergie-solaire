@@ -10,7 +10,6 @@ import 'package:http/http.dart' as http;
 enum CapteurFirms {
   noaa20('VIIRS_NOAA20_SP', 'VIIRS_NOAA20_NRT'),
   noaa21('VIIRS_NOAA21_SP', 'VIIRS_NOAA21_NRT'),
-  // Suomi NPP : plus de nouvelles données depuis le 2 novembre 2026.
   snpp('VIIRS_SNPP_SP', 'VIIRS_SNPP_NRT'),
   modis('MODIS_SP', 'MODIS_NRT');
 
@@ -160,7 +159,7 @@ class FirmsProvider {
     required DateTime debut,
     required DateTime fin,
     double rayonKm = 50,
-    CapteurFirms capteur = CapteurFirms.noaa20,
+    CapteurFirms capteur = CapteurFirms.noaa20, // par défaut, le plus récent
     void Function(int fait, int total)? progression,
   }) async {
     if (cle.isEmpty) throw Exception('Clé FIRMS (MAP_KEY) manquante');

@@ -19,7 +19,6 @@ décembre, par une installation photovoltaïque située dans la ville recherché
 | `N(m)` | Nombre de jours du mois (février : 28,25) | jours | constante |
 | `S` | Surface totale des modules | m² | formulaire ou estimée |
 | `Pc` | Puissance crête **totale** de l'installation | kWc | formulaire ou estimée |
-| `G_stc` | Irradiance de référence | 1 kW/m² | constante |
 | `PR` | Ratio de performance | sans unité | 0,75 |
 | `E(m)` | Énergie produite pendant le mois | kWh | résultat |
 

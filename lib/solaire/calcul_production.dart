@@ -18,7 +18,7 @@ const List<double> joursParMois = [
 ];
 
 /// Rendement du module déduit de la puissance crête (kWc) et de la
-/// surface (m²) : eta = Pc / (S x 1 kW/m²).
+/// surface (m²) : eta = Pc / (S).
 double rendementModule({
   required double puissanceCrete,
   required double surface,

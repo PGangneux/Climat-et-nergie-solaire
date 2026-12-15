@@ -63,13 +63,13 @@ EcartClimatique? calculerEcartPeriodes({
 }) {
   if (annees.isEmpty) return null;
 
-  final taille = annees.length >= 20 ? 10 : (annees.length ~/ 2).clamp(1, 10);
-  final debut = annees.take(taille).toList();
-  final fin = annees.skip(annees.length - taille).toList();
+  final int taille = annees.length >= 20 ? 10 : (annees.length ~/ 2).clamp(1, 10);
+  final List<int> debut = annees.take(taille).toList(); // prend les premières années
+  final List<int> fin = annees.skip(annees.length - taille).toList(); // prend les dernières années
 
-  final moyDebut =
+  final double moyDebut =
       debut.map((a) => temperatures[a]!).reduce((a, b) => a + b) / debut.length;
-  final moyFin =
+  final double moyFin =
       fin.map((a) => temperatures[a]!).reduce((a, b) => a + b) / fin.length;
 
   return EcartClimatique(

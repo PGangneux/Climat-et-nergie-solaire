@@ -111,7 +111,6 @@ class NominatumProvider {
     final response = await _client.get(
       url,
       headers: {
-        // Remplacez l'URL/contact ci-dessous par votre dépôt Git ou email.
         'User-Agent': 'https://github.com/PGangneux/Climat-et-nergie-solaire',
       },
     );
