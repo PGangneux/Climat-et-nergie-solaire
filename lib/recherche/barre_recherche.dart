@@ -188,6 +188,11 @@ class _BarreRechercheState extends State<BarreRecherche> {
               ),
             ],
           ),
+        
+          const Divider(
+            height: 20,
+            thickness: 1,
+          ),
         ],
       ),
     );
