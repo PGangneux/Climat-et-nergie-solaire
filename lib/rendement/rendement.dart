@@ -35,10 +35,12 @@ class _RendementState extends State<Rendement> {
   final _autoconso = TextEditingController(
     text: (autoconsommationDefaut * 100).toStringAsFixed(0),
   );
+  final _horizon = TextEditingController(text: horizonAns.toString());
 
   Map<int, double> _tarifs = {};
 
-  int _kva = 6;
+  // kVA veut dire kilovoltampère, une unité de puissance apparente
+  int _kva = 6; // puissance kVA par défaut pour le prix CRE (6 kVA = tarif bleu option Base).
   String? _erreurCre;
 
   bool _coutSaisi = false;
@@ -48,6 +50,7 @@ class _RendementState extends State<Rendement> {
   void initState() {
     super.initState();
     _majCout();
+    // Récupère les tarifs CRE du kWh selon la puissance kVA.
     _chargerTarifs();
   }
 
@@ -55,6 +58,7 @@ class _RendementState extends State<Rendement> {
   void didUpdateWidget(Rendement old) {
     super.didUpdateWidget(old);
 
+    // si la puissance crête a changé, on met à jour le coût estimé.
     if (old.puissanceCrete != widget.puissanceCrete) {
       _majCout();
     }
@@ -62,7 +66,7 @@ class _RendementState extends State<Rendement> {
 
   @override
   void dispose() {
-    for (final c in [_cout, _prix, _rachat, _autoconso]) {
+    for (final c in [_cout, _prix, _rachat, _autoconso, _horizon]) {
       c.dispose();
     }
     super.dispose();
@@ -102,7 +106,7 @@ class _RendementState extends State<Rendement> {
     if (_prixSaisi) return;
     final p = _tarifs[_kva];
     if (p != null) {
-      _prix.text = p.toStringAsFixed(4);
+      _prix.text = p.toStringAsFixed(4); // prix du kwh TTC avec 4 décimales
     }
   }
 
@@ -179,6 +183,7 @@ class _RendementState extends State<Rendement> {
     final prix = _lire(_prix);
     final rachat = _lire(_rachat);
     final taux = _lire(_autoconso);
+    final horizon = int.tryParse(_horizon.text.trim());
 
     // Vérification des valeurs saisies.
     final valide =
@@ -192,7 +197,9 @@ class _RendementState extends State<Rendement> {
         rachat >= 0 &&
         taux != null &&
         taux >= 0 &&
-        taux <= 100;
+        taux <= 100 &&
+        horizon != null &&
+        horizon >= 1;
 
     // Calcul de la rentabilité.
     final r = valide
@@ -203,6 +210,7 @@ class _RendementState extends State<Rendement> {
             prixKwh: prix,
             tarifRachat: rachat,
             tauxAutoconso: taux / 100,
+            horizon: horizon,
           )
         : null;
 
@@ -282,7 +290,10 @@ class _RendementState extends State<Rendement> {
                           padding: const EdgeInsets.only(top: 6),
                           child: Text(
                             'Tarif CRE indisponible, saisissez le prix : $_erreurCre',
-                            style: TextStyle(color: scheme.error, fontSize: 12.5),
+                            style: TextStyle(
+                              color: scheme.error,
+                              fontSize: 12.5,
+                            ),
                           ),
                         ),
                       const SizedBox(height: 10),
@@ -293,7 +304,19 @@ class _RendementState extends State<Rendement> {
                         suffixe: '€/kWh',
                       ),
                       const SizedBox(height: 10),
-                      _champ('Autoconsommation', _autoconso, scheme, suffixe: '%'),
+                      _champ(
+                        'Autoconsommation',
+                        _autoconso,
+                        scheme,
+                        suffixe: '%',
+                      ),
+                      const SizedBox(height: 10),
+                      _champ(
+                        'Horizon de calcul',
+                        _horizon,
+                        scheme,
+                        suffixe: 'ans',
+                      ),
                     ],
                   ),
                 ),
@@ -360,7 +383,7 @@ class _RendementState extends State<Rendement> {
                             const SizedBox(height: 10),
                             Text(
                               r.retourAns == null
-                                  ? 'Non amorti en $horizonAns ans'
+                                  ? 'Non amorti en $horizon ans'
                                   : 'Retour en ${r.retourAns!.toStringAsFixed(1)} ans',
                               style: TextStyle(
                                 fontSize: 26,
@@ -373,7 +396,7 @@ class _RendementState extends State<Rendement> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Gain cumulé sur $horizonAns ans : '
+                              'Gain cumulé sur $horizon ans : '
                               '${r.cumuls.isEmpty ? 0 : r.cumuls.last.toStringAsFixed(0)} €',
                               style: theme.textTheme.bodySmall,
                             ),

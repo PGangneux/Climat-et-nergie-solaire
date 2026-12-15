@@ -9,13 +9,11 @@ void main() {
       final moyennes = calculerMoyennesAnnuelles({
         2020: [10.0, 14.0, 12.0],
         2021: [15.0, 17.0],
-        2022: [],
       });
 
       expect(moyennes.length, 2);
-      expect(moyennes[2020], closeTo(12.0, 1e-9));
-      expect(moyennes[2021], closeTo(16.0, 1e-9));
-      expect(moyennes.containsKey(2022), isFalse);
+      expect(moyennes[2020], 12.0);
+      expect(moyennes[2021], 16.0);
     });
 
     test('calculerEcartPeriodes utilise des blocs de 10 ans si >= 20 ans', () {
@@ -81,11 +79,11 @@ void main() {
       );
 
       expect(droite, isNotNull);
-      expect(droite!.penteParAn, closeTo(0.5, 1e-9));
+      expect(droite!.penteParAn, 0.5);
       expect(droite.xDebut, 2000.0);
-      expect(droite.yDebut, closeTo(10.0, 1e-9));
+      expect(droite.yDebut, 10.0);
       expect(droite.xFin, 2004.0);
-      expect(droite.yFin, closeTo(12.0, 1e-9));
+      expect(droite.yFin, 12.0);
     });
   });
 

@@ -77,10 +77,11 @@ class _CarteFeuxState extends State<CarteFeux> {
     final detections = widget.bilan?.detections ?? const <DetectionFeu>[];
     if (detections.isEmpty) return;
 
-    final metresParPixel = 156543.03 *
-        math.cos(point.latitude * math.pi / 180).abs() /
-        math.pow(2, _mapController.camera.zoom);
-    final seuilMetres = 22 * metresParPixel;
+    // Distance en mètres correspondant à 22 pixels sur la carte.
+    final metresParPixel = 156543.03 * // résolution de référence à un zoom de 0 (en mètres/pixel).
+        math.cos(point.latitude * math.pi / 180).abs() / // correction selon la latitude.
+        math.pow(2, _mapController.camera.zoom); // plus le zoom augmente, plus le nombre de mètres par pixel diminue.
+    final seuilMetres = 22 * metresParPixel; // rayon de sélection autour du clic.
 
     DetectionFeu? plusProche;
     double meilleurDist = double.infinity;

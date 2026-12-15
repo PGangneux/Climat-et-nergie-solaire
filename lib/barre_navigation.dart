@@ -15,8 +15,7 @@ enum Section {
   const Section(this.libelle, this.icone, this.iconeSelectionnee);
 }
 
-/// Barre de navigation du bas (Material 3).
-/// À utiliser dans `Scaffold(bottomNavigationBar: ...)`.
+/// Barre de navigation du bas.
 class BarreNavigation extends StatelessWidget {
   final Section sectionActive;
   final ValueChanged<Section> onSectionChoisie;
@@ -46,7 +45,7 @@ class BarreNavigation extends StatelessWidget {
   }
 }
 
-/// Barre de navigation latérale (Material 3) pour tablette et ordinateur.
+/// Barre de navigation latérale pour tablette et ordinateur.
 class RailNavigation extends StatelessWidget {
   final Section sectionActive;
   final ValueChanged<Section> onSectionChoisie;

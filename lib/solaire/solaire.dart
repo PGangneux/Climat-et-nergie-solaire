@@ -67,7 +67,7 @@ class _SolaireState extends State<Solaire> {
   Future<void> _calculer(double? surface, double? puissance) async {
     final requete = ++_requete;
     final taille = dimensionner(surface: surface, puissanceCrete: puissance);
-    widget.onResultat?.call(null, null);
+    widget.onResultat?.call(null, null); // résultat non encore disponible
 
     setState(() {
       _surface = surface;
@@ -92,7 +92,7 @@ class _SolaireState extends State<Solaire> {
         _chargement = false;
       });
       widget.onResultat?.call(
-        _production.values.fold(0.0, (a, b) => a! + b),
+        _production.values.fold(0.0, (a, b) => a! + b), // production annuelle en kWh
         taille.puissanceCrete,
       );
     } catch (e) {
@@ -224,7 +224,7 @@ class _SolaireState extends State<Solaire> {
                           carteFormulaire,
                           if (_chargement) ...[
                             const SizedBox(height: 12),
-                            const LinearProgressIndicator(),
+                            const Center(child: CircularProgressIndicator()),
                           ],
                           if (_erreur != null) ...[
                             const SizedBox(height: 12),
@@ -251,7 +251,7 @@ class _SolaireState extends State<Solaire> {
                 children: [
                   carteFormulaire,
                   const SizedBox(height: 16),
-                  if (_chargement) const LinearProgressIndicator(),
+                  if (_chargement) const Center(child: CircularProgressIndicator()),
                   if (_erreur != null)
                     Text(
                       'Erreur : $_erreur',

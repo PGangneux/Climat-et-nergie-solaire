@@ -26,6 +26,7 @@ class _ClimatState extends State<Climat> {
   bool _afficherGraphique = false;
 
   void _notifierCache() {
+    // Affiche un message après le rendu du widget, sinon le SnackBar ne s'affiche pas.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -58,6 +59,7 @@ class _ClimatState extends State<Climat> {
   @override
   void didUpdateWidget(covariant Climat oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Nouvelle ville : on recharge les températures.
     if (oldWidget.coordonnees != widget.coordonnees) {
       setState(() {
         _futureTemperatures = _charger();
@@ -90,7 +92,7 @@ class _ClimatState extends State<Climat> {
             const SizedBox(height: 8),
             Text(
               'À ${widget.ville}, la température moyenne a $verbe de '
-              '${ecart >= 0 ? '+${ecart.toStringAsFixed(1)}' : ecart.abs().toStringAsFixed(1)} °C '
+              '${ecart >= 0 ? '${ecart.toStringAsFixed(1)}' : ecart.abs().toStringAsFixed(1)} °C '
               'entre ${res.anneeDebutMin}–${res.anneeDebutMax} '
               '(${res.moyenneDebut.toStringAsFixed(1)} °C) et '
               '${res.anneeFinMin}–${res.anneeFinMax} '
@@ -178,6 +180,7 @@ class _ClimatState extends State<Climat> {
                     child: GridView.builder(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.all(8),
+                      // Grille avec un nombre fixe de lignes, et largeur fixe pour chaque carte.
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: lignes,
                         mainAxisSpacing: 8,

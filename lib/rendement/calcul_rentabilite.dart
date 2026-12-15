@@ -34,7 +34,6 @@ ResultatRentabilite calculerRentabilite({
   required double tauxAutoconso,
   int horizon = horizonAns,
 }) {
-  // Le coût TTC du devis est directement utilisé.
   final cout = coutInstallation;
 
   final gains = <double>[];
@@ -64,6 +63,7 @@ ResultatRentabilite calculerRentabilite({
 
     // Calcul du temps de retour sur investissement.
     if (retour == null && cumul >= cout && gain > 0) {
+      // Retour sur investissement : nombre d'années + fraction de l'année.
       retour = (n - 1) + (cout - avant) / gain;
     }
   }

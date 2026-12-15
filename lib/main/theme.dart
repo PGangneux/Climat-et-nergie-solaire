@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// Palette et thème Material 3 d'ÉcoClimat.
-class EcoClimatTheme {
-  EcoClimatTheme._();
+class ClimatEnergieTheme {
+  ClimatEnergieTheme._();
 
   static const Color primary = Color(0xFF0F5238);
   static const Color primaryContainer = Color(0xFF2D6A4F);
@@ -22,7 +22,7 @@ class EcoClimatTheme {
   static const Color inverseSurface = Color(0xFF2E312F);
   static const Color textPrimary = Color(0xFF191C1A);
 
-  static const EcoClimatColors defaultColors = EcoClimatColors(
+  static const ClimatEnergieColors defaultColors = ClimatEnergieColors(
     coolAnomaly: coolAnomaly,
     warmAnomaly: tertiaryContainer,
     surfaceContainer: surfaceContainer,
@@ -158,24 +158,24 @@ class EcoClimatTheme {
 }
 
 /// Couleurs sémantiques supplémentaires propres à ÉcoClimat.
-class EcoClimatColors extends ThemeExtension<EcoClimatColors> {
+class ClimatEnergieColors extends ThemeExtension<ClimatEnergieColors> {
   final Color coolAnomaly;
   final Color warmAnomaly;
   final Color surfaceContainer;
 
-  const EcoClimatColors({
+  const ClimatEnergieColors({
     required this.coolAnomaly,
     required this.warmAnomaly,
     required this.surfaceContainer,
   });
 
   @override
-  EcoClimatColors copyWith({
+  ClimatEnergieColors copyWith({
     Color? coolAnomaly,
     Color? warmAnomaly,
     Color? surfaceContainer,
   }) {
-    return EcoClimatColors(
+    return ClimatEnergieColors(
       coolAnomaly: coolAnomaly ?? this.coolAnomaly,
       warmAnomaly: warmAnomaly ?? this.warmAnomaly,
       surfaceContainer: surfaceContainer ?? this.surfaceContainer,
@@ -183,9 +183,9 @@ class EcoClimatColors extends ThemeExtension<EcoClimatColors> {
   }
 
   @override
-  EcoClimatColors lerp(ThemeExtension<EcoClimatColors>? other, double t) {
-    if (other is! EcoClimatColors) return this;
-    return EcoClimatColors(
+  ClimatEnergieColors lerp(ThemeExtension<ClimatEnergieColors>? other, double t) {
+    if (other is! ClimatEnergieColors) return this;
+    return ClimatEnergieColors(
       coolAnomaly: Color.lerp(coolAnomaly, other.coolAnomaly, t)!,
       warmAnomaly: Color.lerp(warmAnomaly, other.warmAnomaly, t)!,
       surfaceContainer:

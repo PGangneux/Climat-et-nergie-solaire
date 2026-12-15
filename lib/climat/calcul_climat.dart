@@ -84,7 +84,7 @@ EcartClimatique? calculerEcartPeriodes({
   );
 }
 
-/// Calcule la droite de tendance par régression linéaire (moindres carrés)
+/// Calcule la droite de tendance par régression linéaire
 /// sur les températures annuelles ordonnées.
 DroiteTendance? calculerTendanceLineaire({
   required Map<int, double> temperatures,

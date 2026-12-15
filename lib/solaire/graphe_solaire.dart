@@ -92,7 +92,7 @@ class GrapheSolaire extends StatelessWidget {
           children: [
             // En-tête : titre et indication d'interaction.
             Text(
-              'Détail mois par mois',
+              'Détail mois par mois en kWh',
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 2),
